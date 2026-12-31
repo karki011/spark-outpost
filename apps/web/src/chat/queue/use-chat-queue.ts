@@ -9,9 +9,10 @@ import type {
   QueuedMessage,
   QueueResponse,
 } from '@spark-outpost/contracts';
-import { api, ApiError, queryKeys } from '../../api/client.ts';
+import { ApiError, queryKeys, useApi } from '../../api/client.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { inOrder, movedIds, queuedItem } from './queue-model.ts';
-import { queueApi } from './queue-api.ts';
+import { createQueueApi } from './queue-api.ts';
 import { stopSent } from '../use-stop.ts';
 import { withSteer } from '../steer/steer-model.ts';
 
@@ -60,7 +61,11 @@ type Change =
       annotations: AnnotationInput[];
     };
 
-function call(conversationId: string, change: Change): Promise<QueueResponse> {
+function call(
+  queueApi: ReturnType<typeof createQueueApi>,
+  conversationId: string,
+  change: Change,
+): Promise<QueueResponse> {
   switch (change.kind) {
     case 'add':
       return queueApi.add(
@@ -148,6 +153,8 @@ export function useChatQueue(
   conversationId: string,
   queue: readonly QueuedMessage[] | undefined,
 ): ChatQueue {
+  const api = useApi();
+  const queueApi = usePlaceApi(createQueueApi);
   const queryClient = useQueryClient();
   const key = queryKeys.conversation(conversationId);
   const setQueue = (next: (current: readonly QueuedMessage[]) => QueuedMessage[]) =>
@@ -158,7 +165,7 @@ export function useChatQueue(
     mutationKey: ['queue', conversationId],
     mutationFn: async (change: Change) => {
       await stopSent(conversationId);
-      return call(conversationId, change);
+      return call(queueApi, conversationId, change);
     },
     retry: (failures, error) => failures < 2 && error instanceof ApiError && error.status === 0,
     onMutate: async (change) => {

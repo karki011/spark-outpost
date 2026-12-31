@@ -6,9 +6,13 @@ import { useNavigation } from '../app/navigation/navigation-context.ts';
 import type { SidebarFolds } from '../conversations/use-sidebar-folds.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { CloudIcon } from '../ui/icons.tsx';
-import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { cloudChatKeys, createCloudChatsApi } from './cloud-chats-api.ts';
 import { openCloudChat, useOpenCloudChatId } from './cloud-selection.ts';
 import './cloud-chats.css';
+
+const cloudChatsApi = apiFor(LOCAL_CONNECTION, createCloudChatsApi);
 
 const FOLD_KEY = 'section:cloud';
 const LIST_POLL_MS = 30_000;

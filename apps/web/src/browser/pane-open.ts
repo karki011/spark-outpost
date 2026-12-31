@@ -7,6 +7,7 @@ import {
   useAgentOpened,
   useChatBrowser,
   useHandoff,
+  type ApprovalsApi,
 } from './browser-store.ts';
 
 const STORAGE_KEY = 'spark-outpost.browser-pane.open';
@@ -57,10 +58,14 @@ export function setBrowserPaneOpen(chatId: string, open: boolean): void {
 
 const closingLast = new Map<string, string>();
 
-export async function closePaneTab(chatId: string, tabId: string): Promise<void> {
+export async function closePaneTab(
+  approvalsApi: ApprovalsApi,
+  chatId: string,
+  tabId: string,
+): Promise<void> {
   const tabs = knownTabs(chatId);
   if (tabs.length === 1 && tabs[0]?.id === tabId) closingLast.set(chatId, tabId);
-  await closeBrowserTab(chatId, tabId);
+  await closeBrowserTab(approvalsApi, chatId, tabId);
 }
 
 function useBrowserPaneOpen(chatId: string): boolean {

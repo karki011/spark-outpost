@@ -1,18 +1,26 @@
 import { useMemo } from 'react';
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import type { Approval, ConversationDetail } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
-import { api, queryKeys } from '../api/client.ts';
-import { islandApi, islandKeys } from './island-api.ts';
+import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createIslandApi, islandKeys } from './island-api.ts';
 
-export const assistantQuery = queryOptions({
-  queryKey: islandKeys.assistant,
-  queryFn: islandApi.assistant,
-  staleTime: Infinity,
-});
+function assistantQueryFor(from: ReturnType<typeof createIslandApi>) {
+  return queryOptions({
+    queryKey: islandKeys.assistant,
+    queryFn: from.assistant,
+    staleTime: Infinity,
+  });
+}
+
+export function useAssistantQuery() {
+  return assistantQueryFor(usePlaceApi(createIslandApi));
+}
 
 export function useAssistant(enabled = true) {
-  const id = useQuery({ ...assistantQuery, enabled });
+  const api = useApi();
+  const id = useQuery({ ...useAssistantQuery(), enabled });
   const detail = useQuery({
     queryKey: queryKeys.conversation(id.data ?? 'none'),
     queryFn: () => api.getConversation(id.data!),
@@ -37,6 +45,8 @@ function waitingAssistantCards(detail: ConversationDetail | undefined): Approval
 }
 
 export function useAssistantInbox() {
+  const api = useApi();
+  const assistantApi = usePlaceApi(createAssistantApi);
   const view = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
   const id = view.data?.conversationId ?? null;
   const detail = useQuery({

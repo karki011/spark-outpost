@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ConversationDetail, RailFlag, TaskRun } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 
 const OUTSIDE_RAILS: ReadonlySet<RailFlag['rail']> = new Set(['outside_write', 'outside_delete']);
 
@@ -19,6 +19,7 @@ export function outsidePaths(
 }
 
 export function useOutsidePaths(conversationId: string, runs: readonly TaskRun[]): string[] {
+  const api = useApi();
   const detail = useQuery({
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),

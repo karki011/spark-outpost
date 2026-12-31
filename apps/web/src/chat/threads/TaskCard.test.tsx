@@ -3,9 +3,13 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ProviderCapabilities, ThreadRow } from '@spark-outpost/contracts';
-import { api } from '../../api/client.ts';
+import { createApi } from '../../api/client.ts';
 import { startedWithLine } from './started-with.ts';
 import { TaskCard } from './TaskCard.tsx';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
 
 afterEach(() => {
   cleanup();

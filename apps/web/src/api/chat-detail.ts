@@ -1,5 +1,13 @@
-import type { QueryClient } from '@tanstack/react-query';
-import { draftDefaults, isDraft, queryKeys } from './client.ts';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { draftDefaults, isDraft, queryKeys, useApi } from './client.ts';
+
+export function useChatDetail(conversationId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.conversation(conversationId),
+    queryFn: () => api.getConversation(conversationId),
+  });
+}
 
 export function invalidateChatDetail(client: QueryClient, conversationId: string): Promise<void> {
   return client.invalidateQueries({

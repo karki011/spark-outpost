@@ -18,7 +18,6 @@ import { userText } from '../src/threads/user-asked.ts';
 import { ParkedTurns } from '../src/workflow/parked-turns.ts';
 import { createProviders } from '../src/workflow/providers.ts';
 import { loadRunInput } from '../src/workflow/run-input.ts';
-import { stopRun } from '../src/workflow/stop-run.ts';
 import { startWorker, type Worker } from '../src/workflow/worker.ts';
 import { linkedConversation } from './approval-support.ts';
 import { askNow, turnsOf } from './chat-ask-fixtures.ts';
@@ -45,7 +44,6 @@ const WAITING_PROMPT = [
 ].join('\n');
 const WORKING_SECONDS = 20;
 const WORKING_PROMPT = `Run this with your shell tool as an ordinary foreground call, not in the background: sleep ${WORKING_SECONDS}; echo STILL-HERE. Then reply with the word it printed.`;
-const QUEUED_DWELL_MS = 8_000;
 const claudeReady = (await cliSignedIn('claude')) === true;
 
 let t: TestDb;
@@ -278,10 +276,10 @@ describe.skipIf(!claudeReady)(
       expect(observations).toContainEqual(STEERED_ASK_OBSERVATION);
     }, 480_000);
 
-    it('stays queued while the lead is working, and starts the next turn', async () => {
+    it('joins the turn while the lead is working in a foreground command', async () => {
       const lead = await campConversation();
       const threadId = await addThread(t, lead, THREAD);
-      const { runId } = await startTurn(lead, WORKING_PROMPT);
+      const { runId, messageId } = await startTurn(lead, WORKING_PROMPT);
 
       await eventually(() => commandStarted(runId), PARK_TIMEOUT_MS);
       const report = await reportFromThread(
@@ -289,46 +287,30 @@ describe.skipIf(!claudeReady)(
         threadId,
         'Status: Done\nResult: Nothing to add.',
       );
-      await new Promise((resolve) => setTimeout(resolve, QUEUED_DWELL_MS));
-      const whileWorking = {
-        run: await runFacts(runId),
-        queue: await queuedIds(lead),
-        ask: await askNow(t, report),
-        wait: await runBackgroundWait(t.db, runId),
-      };
-      const run = await settled(runId);
-      const atTurnEnd = await askNow(t, report);
-      const next = await eventually(async () => {
+      const steered = await eventually(async () => {
         const ask = await askNow(t, report);
-        return ask.deliveredAs === 'turn' ? ask : null;
-      }, 60_000);
-      if (next.runId) await stopRun(t.db, next.runId);
+        return ask.deliveredAs === 'steer' ? ask : null;
+      }, 120_000);
+      const whenSteered = await runFacts(runId);
+      const run = await settled(runId);
       const turns = await turnsOf(t, lead);
-      console.log('report filed while the lead works', {
+      console.log('report handed to a working turn', {
         model: run.model,
-        whileWorking: {
-          status: whileWorking.run.status,
-          queued: whileWorking.queue.includes(report),
-          deliveredAs: whileWorking.ask.deliveredAs,
-          backgroundWait: whileWorking.wait,
-        },
-        deliveredAsAtTurnEnd: atTurnEnd.deliveredAs,
-        deliveredAs: next.deliveredAs,
+        statusWhenSteered: whenSteered.status,
+        handedSeconds: steered.steeredAt
+          ? seconds(run.created, new Date(steered.steeredAt.time))
+          : null,
         turnSeconds: seconds(run.created, run.finished),
         turns: turns.map(({ id, source, status }) => ({ id, source, status })),
       });
 
-      expect(whileWorking.run.finished).toBeNull();
-      expect(whileWorking.wait).toBeNull();
-      expect(whileWorking.queue).toEqual([report]);
-      expect(whileWorking.ask).toMatchObject({ deliveredAs: null, runId: null });
+      expect(steered).toMatchObject({ runId, deliveredAs: 'steer' });
       expect(run.status).toBe('succeeded');
-      expect(atTurnEnd.deliveredAs).not.toBe('steer');
-      expect(next.runId).not.toBe(runId);
-      expect(turns).toHaveLength(2);
-      expect(turns[1]).toMatchObject({ id: next.runId, source: 'chat', user_message_id: report });
-      expect(await turnObservations(t.db, runId)).not.toContainEqual(STEERED_ASK_OBSERVATION);
-      if (next.runId) await settled(next.runId);
+      expect(await queuedIds(lead)).toEqual([]);
+      expect(turns).toHaveLength(1);
+      expect(turns[0]).toMatchObject({ id: runId, user_message_id: messageId });
+      expect(turns[0]!.source).not.toBe('chat');
+      expect(await turnObservations(t.db, runId)).toContainEqual(STEERED_ASK_OBSERVATION);
     }, 480_000);
   },
 );

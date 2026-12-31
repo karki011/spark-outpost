@@ -8,6 +8,7 @@ import { ChatPaneContext, SINGLE_PANE, type ChatPane } from './chat-pane.ts';
 import { OpenThreadContext, OpenThreadIdsContext } from './open-thread.ts';
 import type { PaneSide } from './chat-split.ts';
 import type { ChatSplitControl } from './use-chat-split.ts';
+import { PlaceScope } from '../../places/PlaceScope.tsx';
 
 const StableChatView = memo(ChatView);
 const PANE_NAMES: Record<PaneSide, string> = { primary: 'Left chat', secondary: 'Right chat' };
@@ -106,7 +107,8 @@ interface ChatPanesProps {
 }
 
 export function ChatPanes({ suspended, primary, control, onOpenChat }: ChatPanesProps) {
-  const { secondary, focus, ratio, setRatio, focusPane, close, expand, openThread } = control;
+  const { secondary, places, focus, ratio, setRatio, focusPane, close, expand, openThread } =
+    control;
   const split = secondary !== null;
   const [moving, setMoving] = useState<number | null>(null);
   const shown = moving ?? ratio;
@@ -132,11 +134,13 @@ export function ChatPanes({ suspended, primary, control, onOpenChat }: ChatPanes
       <OpenThreadIdsContext value={shownIds}>
         <div className={split ? 'cpanes split' : 'cpanes'} style={style}>
           <Pane key={`chat:${primary}`} side="primary" pane={left} onFocus={focusPane}>
-            <StableChatView
-              suspended={suspended}
-              conversationId={primary}
-              onOpenChat={onOpenChat}
-            />
+            <PlaceScope placeId={places.primary}>
+              <StableChatView
+                suspended={suspended}
+                conversationId={primary}
+                onOpenChat={onOpenChat}
+              />
+            </PlaceScope>
           </Pane>
           {split && !suspended && (
             <SplitDivider
@@ -153,11 +157,13 @@ export function ChatPanes({ suspended, primary, control, onOpenChat }: ChatPanes
           )}
           {split && (
             <Pane key={`chat:${secondary}`} side="secondary" pane={right} onFocus={focusPane}>
-              <StableChatView
-                suspended={suspended}
-                conversationId={secondary}
-                onOpenChat={onOpenChat}
-              />
+              <PlaceScope placeId={places.secondary}>
+                <StableChatView
+                  suspended={suspended}
+                  conversationId={secondary}
+                  onOpenChat={onOpenChat}
+                />
+              </PlaceScope>
             </Pane>
           )}
         </div>

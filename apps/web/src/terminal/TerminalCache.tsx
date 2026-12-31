@@ -4,7 +4,9 @@ import type {
   NativeTerminalSession,
   NativeTerminalUsage,
 } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { CacheTimer } from '../usage/CacheTimer.tsx';
+import { createTerminalLive } from './terminal-live.ts';
 import { terminalUsageQuery } from './usage/terminal-usage-api.ts';
 
 const LIVE_TURN = new Set(['queued', 'running', 'awaiting_approval']);
@@ -26,8 +28,9 @@ export function TerminalCache({
   chat: ConversationSummary;
   native: NativeTerminalSession | null;
 }) {
+  const terminalLive = usePlaceApi(createTerminalLive);
   const usage = useQuery({
-    ...terminalUsageQuery(chat.id),
+    ...terminalUsageQuery(terminalLive, chat.id),
     enabled: native?.provider === 'claude',
   });
   const last = usage.data?.promptCache?.last ?? null;

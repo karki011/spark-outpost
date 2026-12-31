@@ -3,7 +3,8 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { TICKET_COMMENT_MAX_LENGTH, type TicketSourceId } from '@spark-outpost/contracts';
 import { hasModifier } from '../ui/shortcuts.ts';
-import { refreshTicket, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { refreshTicket, createTicketsApi } from './tickets-api.ts';
 
 interface TicketCommentProps {
   source: TicketSourceId;
@@ -12,6 +13,7 @@ interface TicketCommentProps {
 }
 
 export function TicketComment({ source, ticketKey, sourceName }: TicketCommentProps) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   const fieldId = useId();
   const [text, setText] = useState('');

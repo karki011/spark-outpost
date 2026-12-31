@@ -5,13 +5,14 @@ import type {
   MeetingModelView,
   ProviderSetup,
 } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../api/client.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { effortOptions, modelChoices } from '../providers/ProviderDefaults.tsx';
 import { SettingRow } from '../settings/SettingRow.tsx';
 import { ChoicePicker, type PickerChoice } from '../ui/ChoicePicker.tsx';
 import { meetingKeys } from './meeting-keys.ts';
-import { meetingsApi } from './meetings-api.ts';
+import { createMeetingsApi } from './meetings-api.ts';
 import { useMeetingStatus } from './use-meetings.ts';
 
 const PROVIDER = 'Meeting provider';
@@ -41,6 +42,8 @@ export function modelHint(view: MeetingModelView): string {
 
 export function MeetingModelSetting() {
   const status = useMeetingStatus();
+  const setupApi = usePlaceApi(createSetupApi);
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const view = useQuery({
     queryKey: meetingKeys.model,
@@ -64,6 +67,8 @@ interface MeetingModelRowsProps {
 
 function MeetingModelRows({ view, connected }: MeetingModelRowsProps) {
   const queryClient = useQueryClient();
+  const api = useApi();
+  const meetingsApi = usePlaceApi(createMeetingsApi);
   const save = useMutation({
     mutationFn: meetingsApi.saveModel,
     onSuccess: (saved) => queryClient.setQueryData(meetingKeys.model, saved),
@@ -75,7 +80,7 @@ function MeetingModelRows({ view, connected }: MeetingModelRowsProps) {
   const providerId = view.runsOn?.provider ?? null;
   const provider = connected.find((entry) => entry.id === providerId) ?? null;
   const capabilities = useQuery({
-    ...capabilitiesQuery(providerId ?? 'claude'),
+    ...capabilitiesQuery(providerId ?? 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: providerId !== null,
   });

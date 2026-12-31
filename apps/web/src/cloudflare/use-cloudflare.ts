@@ -2,10 +2,12 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CloudflareConnection, CloudflareSetup } from '@spark-outpost/contracts';
 import { openOutside } from '../browser/outside-link.ts';
-import { ARTIFACT_SHARE_KEY, cloudflareApi, cloudflareKeys } from './cloudflare-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ARTIFACT_SHARE_KEY, createCloudflareApi, cloudflareKeys } from './cloudflare-api.ts';
 import { newShareKeys, type ShareKeys } from './share-keys.ts';
 
 export function useCloudflareConnection(enabled: boolean) {
+  const cloudflareApi = usePlaceApi(createCloudflareApi);
   return useQuery({
     queryKey: cloudflareKeys.connection,
     queryFn: cloudflareApi.connection,
@@ -35,6 +37,7 @@ export function useMadeShareKeys(): ShareKeys {
 
 export function useCloudflareActions() {
   const queryClient = useQueryClient();
+  const cloudflareApi = usePlaceApi(createCloudflareApi);
   const saved = useCloudflareSaved();
   const update = useMutation({ mutationFn: cloudflareApi.update, onSuccess: saved });
   const check = useMutation({ mutationFn: cloudflareApi.check, onSuccess: saved });
@@ -55,6 +58,7 @@ const setupMoving = (setup: CloudflareSetup | undefined) =>
 
 export function useCloudflareSetup() {
   const queryClient = useQueryClient();
+  const cloudflareApi = usePlaceApi(createCloudflareApi);
   const query = useQuery({
     queryKey: cloudflareKeys.setup,
     queryFn: cloudflareApi.setup,

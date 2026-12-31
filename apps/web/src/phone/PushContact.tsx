@@ -2,8 +2,12 @@ import { useId, useRef, useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PUSH_CONTACT_DEFAULT, PUSH_CONTACT_MAX } from '@spark-outpost/contracts';
 import { relativeTime } from '../ui/relative-time.ts';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import { CONTACT_LABEL, CONTACT_PURPOSE, pushFailureLine } from './phone-copy.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 function shownContact(contact: string | null): string {
   return contact?.replace(/^mailto:/, '') ?? '';

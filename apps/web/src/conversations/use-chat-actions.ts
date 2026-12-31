@@ -7,9 +7,11 @@ import {
   type Project,
   type UpdateConversationRequest,
 } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { hasUnsentWork } from '../chat/composer/unsent-work.ts';
-import { projectsApi } from '../api/projects.ts';
+import { createChatShareApi } from '../api/chat-share.ts';
+import { createProjectsApi } from '../api/projects.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { copyChatLink } from './use-copy-chat-link.tsx';
 import { dropDeletedChatOnceFetched } from './deleted-chat-cache.ts';
 import {
@@ -41,6 +43,9 @@ export function useChatActions({
   onLeave,
 }: ChatActionsOptions) {
   const client = useQueryClient();
+  const api = useApi();
+  const projectsApi = usePlaceApi(createProjectsApi);
+  const chatShareApi = usePlaceApi(createChatShareApi);
   const [deleting, setDeleting] = useState<ReadonlySet<string>>(new Set());
   const [flashId, setFlashId] = useState<string | null>(null);
   const shownId = useRef(selectedId);
@@ -208,7 +213,7 @@ export function useChatActions({
       void drop(chat, target, order),
     archive: (chat: ConversationSummary, archived: boolean) => void archive(chat, archived),
     copyLink: (chat: ConversationSummary) =>
-      void copyChatLink(chat.id).then((text) => toaster.show({ text })),
+      void copyChatLink(chatShareApi, chat.id).then((text) => toaster.show({ text })),
     remove,
   };
 }

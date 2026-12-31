@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { REMOTE_SPARK_NAME_MAX } from '@spark-outpost/contracts';
 import { ModalFrame } from '../ui/ModalFrame.tsx';
 import { ConfirmCheck, WarningNote } from '../ui/WarningNote.tsx';
-import { remoteSparkKeys, remoteSparksApi } from './remote-sparks-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createRemoteSparksApi, remoteSparkKeys } from './remote-sparks-api.ts';
 import {
   ADD_SPARK,
   ADDRESS_LABEL,
@@ -28,6 +29,7 @@ interface AddSparkDialogProps {
 export function AddSparkDialog({ ownHostname, onClose }: AddSparkDialogProps) {
   const ids = useId();
   const queryClient = useQueryClient();
+  const remoteSparksApi = usePlaceApi(createRemoteSparksApi);
   const [address, setAddress] = useState('');
   const [name, setName] = useState('');
   const [tried, setTried] = useState(false);

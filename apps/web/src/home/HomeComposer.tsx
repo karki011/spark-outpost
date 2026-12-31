@@ -6,11 +6,12 @@ import {
   type Attachment,
   type UpdateChatSettingsRequest,
 } from '@spark-outpost/contracts';
-import { api, newDraftId, queryKeys } from '../api/client.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { newDraftId, queryKeys, useApi, type Api } from '../api/client.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
 import { useAttachments } from '../chat/attachments/use-attachments.ts';
 import { Composer } from '../chat/Composer.tsx';
 import { useLinkedProjects } from '../chat/project/use-chat-repos.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { applyCarry, carriedSettings, isStartedChat } from './carried-settings.ts';
 
 const NO_REPOS: string[] = [];
@@ -33,7 +34,7 @@ interface Started {
   kept: boolean;
 }
 
-async function nextDraft(carried: UpdateChatSettingsRequest | null) {
+async function nextDraft(api: Api, carried: UpdateChatSettingsRequest | null) {
   const next = newDraftId();
   if (!carried) return { next, kept: true };
   const kept = await applyCarry((settings) => api.updateChatSettings(next, settings), carried);
@@ -53,6 +54,8 @@ function useStarted() {
 export function HomeComposer(props: HomeComposerProps) {
   const { draftId, onRotate, onOpenId } = props;
   const queryClient = useQueryClient();
+  const api = useApi();
+  const setupApi = usePlaceApi(createSetupApi);
   const [started, setStarted] = useStarted();
   const detail = useQuery({
     queryKey: queryKeys.conversation(draftId),
@@ -74,7 +77,7 @@ export function HomeComposer(props: HomeComposerProps) {
         message.content,
         message.attachments.map((attachment) => attachment.id),
       );
-      const { next, kept } = await nextDraft(carried);
+      const { next, kept } = await nextDraft(api, carried);
       return { next, kept, title: titleFromMessage(message.content) };
     },
     onSuccess: async ({ next, kept, title }) => {
@@ -92,8 +95,8 @@ export function HomeComposer(props: HomeComposerProps) {
   useEffect(() => {
     if (!stale || !detail.data || recovered.current === draftId) return;
     recovered.current = draftId;
-    void nextDraft(carriedSettings(detail.data, connected)).then(({ next }) => onRotate(next));
-  }, [stale, draftId, detail.data, connected, onRotate]);
+    void nextDraft(api, carriedSettings(detail.data, connected)).then(({ next }) => onRotate(next));
+  }, [api, stale, draftId, detail.data, connected, onRotate]);
 
   return (
     <section className="home-compose" aria-label="Start a new chat">

@@ -2,7 +2,7 @@ import './camp-move.css';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CampMoveOffer as Offer, ConversationDetail } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { MoveIcon } from '../../ui/icons.tsx';
 import { InlineMarkdown } from '../markdown/InlineMarkdown.tsx';
 import { turnAnchor } from '../outline/outline-model.ts';
@@ -22,6 +22,7 @@ interface OfferLineProps {
 
 function OfferLine({ detail, offer, camp }: OfferLineProps) {
   const client = useQueryClient();
+  const api = useApi();
   const chat = detail.conversation;
   const [picked, setPicked] = useState<string | null>(null);
   const named = camp.projects.some((project) => project.id === offer.suggestedProjectId);

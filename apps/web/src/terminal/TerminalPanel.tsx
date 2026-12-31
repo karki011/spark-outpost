@@ -7,7 +7,8 @@ import type {
 } from '@spark-outpost/contracts';
 import { LabelText } from '../providers/LabelText.tsx';
 import { CheckIcon, XIcon } from '../ui/icons.tsx';
-import { createTerminalSession } from './terminal-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTerminalSessionApi } from './terminal-api.ts';
 import { openTerminal, type TerminalConnection } from './terminal-connection.ts';
 import { endMessages } from './terminal-messages.ts';
 import './terminal.css';
@@ -60,6 +61,7 @@ export function TerminalPanel({
   const [tall, setTall] = useState(false);
   const checkAgainRef = useRef(onCheckAgain);
   const startRef = useRef(start);
+  const sessions = usePlaceApi(createTerminalSessionApi);
 
   useEffect(() => {
     checkAgainRef.current = onCheckAgain;
@@ -73,7 +75,7 @@ export function TerminalPanel({
 
   useEffect(() => {
     if (!screen.current) return;
-    const begin = startRef.current ?? (() => createTerminalSession(provider, step));
+    const begin = startRef.current ?? (() => sessions.create(provider, step));
     const opened = openTerminal(begin, screen.current, {
       onOpen: (created) => {
         setStatus('open');
@@ -93,7 +95,7 @@ export function TerminalPanel({
     });
     connection.current = opened;
     return () => opened.dispose();
-  }, [provider, step]);
+  }, [provider, step, sessions]);
 
   const login = step === 'login';
   const checking = hint?.checkAgain === true;

@@ -2,12 +2,14 @@ import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CrewFile, SaveCrewFile } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
-import { crewFileKeys, crewFilesApi } from './crew-files-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { crewFileKeys, createCrewFilesApi } from './crew-files-api.ts';
 
 const FOLDER_FRESH_MS = 30_000;
 const FOLLOW_MS = 4_000;
 
 export function useSparkFolder(sparkId: string, enabled = true) {
+  const crewFilesApi = usePlaceApi(createCrewFilesApi);
   return useQuery({
     queryKey: crewFileKeys.folder(sparkId),
     queryFn: () => crewFilesApi.folder(sparkId),
@@ -18,6 +20,7 @@ export function useSparkFolder(sparkId: string, enabled = true) {
 
 export function useFollowSparkFolder(sparkId: string, following: boolean) {
   const client = useQueryClient();
+  const crewFilesApi = usePlaceApi(createCrewFilesApi);
   const folder = useQuery({
     queryKey: crewFileKeys.folder(sparkId),
     queryFn: () => crewFilesApi.folder(sparkId),
@@ -34,6 +37,7 @@ export function useFollowSparkFolder(sparkId: string, following: boolean) {
 }
 
 export function useCrewFile(sparkId: string, path: string, exists: boolean) {
+  const crewFilesApi = usePlaceApi(createCrewFilesApi);
   return useQuery({
     queryKey: crewFileKeys.file(sparkId, path),
     queryFn: () => crewFilesApi.read(sparkId, path),
@@ -46,7 +50,11 @@ export function useCrewFile(sparkId: string, path: string, exists: boolean) {
   });
 }
 
-export async function latestHash(sparkId: string, path: string): Promise<string | null> {
+export async function latestHash(
+  crewFilesApi: ReturnType<typeof createCrewFilesApi>,
+  sparkId: string,
+  path: string,
+): Promise<string | null> {
   try {
     return (await crewFilesApi.read(sparkId, path)).hash;
   } catch (error) {
@@ -57,6 +65,7 @@ export async function latestHash(sparkId: string, path: string): Promise<string 
 
 export function useSaveCrewFile(sparkId: string) {
   const client = useQueryClient();
+  const crewFilesApi = usePlaceApi(createCrewFilesApi);
   return useMutation({
     mutationFn: (file: SaveCrewFile) => crewFilesApi.save(sparkId, file),
     onSuccess: async (saved: CrewFile) => {
@@ -68,6 +77,7 @@ export function useSaveCrewFile(sparkId: string) {
 
 export function useRemoveCrewFile(sparkId: string) {
   const client = useQueryClient();
+  const crewFilesApi = usePlaceApi(createCrewFilesApi);
   return useMutation({
     mutationFn: (path: string) => crewFilesApi.remove(sparkId, path),
     onSuccess: () => client.invalidateQueries({ queryKey: crewFileKeys.folder(sparkId) }),
@@ -80,6 +90,7 @@ function reasonOf(error: unknown): string {
 
 export function useRenameCrewFile(sparkId: string) {
   const client = useQueryClient();
+  const crewFilesApi = usePlaceApi(createCrewFilesApi);
   return useMutation({
     mutationFn: async ({ from, to, text }: { from: string; to: string; text: string }) => {
       const saved = await crewFilesApi

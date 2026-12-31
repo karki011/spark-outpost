@@ -7,7 +7,8 @@ import {
   type GhAllowedEntry,
   type GhAllowedRequest,
 } from '@spark-outpost/contracts';
-import { sparkRulesApi } from '../../api/spark-rules.ts';
+import { createSparkRulesApi } from '../../api/spark-rules.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { useSettingFocus } from '../setting-focus.ts';
 import { ALLOWED_LABEL } from './rule-rows.ts';
 import { useRulesWrite } from './use-spark-rules.ts';
@@ -24,6 +25,7 @@ interface GhAllowedListProps {
 }
 
 export function GhAllowedList({ entries, editable }: GhAllowedListProps) {
+  const sparkRulesApi = usePlaceApi(createSparkRulesApi);
   const hintId = useId();
   const inputId = useId();
   const row = useRef<HTMLDivElement>(null);

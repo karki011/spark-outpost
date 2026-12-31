@@ -74,8 +74,7 @@ export function attachSteering(
     steering.cannotSteer?.();
     return () => undefined;
   }
-  return steering.attach(async (text, receipt) => {
-    if (receipt?.parkedOnly) return false;
+  return steering.attach(async (text) => {
     await modes?.settled();
     if (ready && !(await ready())) return false;
     return steer(ctx, sessionId, text, prompt);

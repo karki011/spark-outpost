@@ -3,7 +3,8 @@ import './learned.css';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { MEMORY_LINE_MAX_LENGTH, type MemoryLearnedEntry } from '@spark-outpost/contracts';
 import { ApiError } from '../api/client.ts';
-import { memoryLearningApi } from '../api/memory-learning.ts';
+import { createMemoryLearningApi } from '../api/memory-learning.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { notSavedWords } from './suggestions/suggestion-words.ts';
 import { PauseIcon, SparkleIcon } from '../ui/icons.tsx';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
@@ -37,7 +38,7 @@ export function LearnedLine({ entry, sending, onOpenChat, onGone }: LearnedLineP
   const now = useMinuteClock();
   const keep = useKeepLearned();
   const undo = useUndoLearned();
-  const remove = useLearningChange(memoryLearningApi.remove);
+  const remove = useLearningChange(usePlaceApi(createMemoryLearningApi).remove);
   const busy = keep.isPending || undo.isPending || remove.isPending;
   const where = entry.target.kind === 'spark' ? entry.target.name : 'About me';
   const paused = pausedWords(entry);

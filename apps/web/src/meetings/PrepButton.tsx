@@ -2,8 +2,8 @@ import { LoadingBlob } from '../ui/loading/LoadingBlob.tsx';
 import { useState } from 'react';
 import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { meetingPrepSchema, type MeetingPrep } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
 import { classifyFile, uploadAttachment } from '../api/attachments.ts';
+import { usePlaceConnection } from '../places/PlaceScope.tsx';
 import { ContextFields } from './ContextPane.tsx';
 import { useKeptDraft } from './use-kept-draft.ts';
 import { useMeetingStatus } from './use-meetings.ts';
@@ -57,6 +57,7 @@ function Editor({
   const draft = edits.draft ?? initial;
   const setDraft = (edit: (draft: MeetingPrep) => MeetingPrep) => edits.change(initial, edit);
   const client = useQueryClient();
+  const { request } = usePlaceConnection();
   const save = useMutation({
     mutationKey: saveKey(eventKey),
     mutationFn: () =>
@@ -144,6 +145,7 @@ function Editor({
 
 export function PrepButton(props: Props) {
   const status = useMeetingStatus();
+  const { request } = usePlaceConnection();
   const started = status.data?.recordingEventKey === props.eventKey;
   const canPrepare = status.data?.supported === true && !started;
   const { draft, clear } = usePrepDraft(props.eventKey);

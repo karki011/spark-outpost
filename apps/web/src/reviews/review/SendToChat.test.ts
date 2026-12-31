@@ -6,7 +6,7 @@ import { draftInChat } from './SendToChat.tsx';
 const updateChatSettings = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const queueDraftWithFiles = vi.hoisted(() => vi.fn());
 vi.mock('../../api/client.ts', () => ({
-  api: { updateChatSettings },
+  useApi: () => ({ updateChatSettings }),
   newDraftId: () => 'draft-1',
 }));
 vi.mock('../../chat/composer/pending-draft.ts', () => ({ queueDraftWithFiles }));
@@ -42,7 +42,7 @@ const file = new File(['note'], 'review-pr-7.md', { type: 'text/markdown' });
 
 describe('Send to chat for a review started from a pasted link', () => {
   it('opens the draft in the project linked to the review’s repository', async () => {
-    expect(await draftInChat(linkedRow(pull('p1')), file)).toBe('draft-1');
+    expect(await draftInChat({ updateChatSettings }, linkedRow(pull('p1')), file)).toBe('draft-1');
     expect(updateChatSettings).toHaveBeenCalledWith('draft-1', { projectIds: ['p1'] });
     expect(queueDraftWithFiles).toHaveBeenCalledWith(
       'draft-1',
@@ -52,7 +52,7 @@ describe('Send to chat for a review started from a pasted link', () => {
   });
 
   it('opens the draft with no project when no linked project has that repository', async () => {
-    expect(await draftInChat(linkedRow(pull(null)), file)).toBe('draft-1');
+    expect(await draftInChat({ updateChatSettings }, linkedRow(pull(null)), file)).toBe('draft-1');
     expect(updateChatSettings).not.toHaveBeenCalled();
     expect(queueDraftWithFiles).toHaveBeenCalledTimes(1);
   });

@@ -3,6 +3,7 @@ import type { ChatAsk } from '@spark-outpost/contracts';
 import { SentBySpark } from '../automated/AutomatedTurn.tsx';
 import { receivedLine, turnAskLines, type AskLine } from './ask-lines.ts';
 import { useThreadStatus } from '../../tasks/use-threads.ts';
+import { ReceivedMessage } from './ReceivedMessage.tsx';
 import { ReportBlock } from './ReportBlock.tsx';
 import { SuggestionCard } from './SuggestedThreads.tsx';
 
@@ -36,6 +37,7 @@ function Line({ line, from, onOpenChat }: LineProps) {
       />
     );
   }
+  if (line.side === 'received') return <ReceivedMessage heading={line.heading} body={line.body} />;
   return (
     <div className="sc-ask" data-side={line.side}>
       <SentBySpark text={line.body} label={line.text} />

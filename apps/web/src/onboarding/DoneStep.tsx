@@ -9,7 +9,7 @@ import {
   type ProviderId,
   type ProviderSetup,
 } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../api/client.ts';
 import { modeSummary } from '../chat/composer/mode-summary.ts';
 import { currentModel } from '../chat/composer/model-options.ts';
 import { BlobScout } from '../brand/BlobScout.tsx';
@@ -75,11 +75,12 @@ function providerItem(
 }
 
 export function DoneStep({ displayName, providers, defaultProvider, level }: DoneStepProps) {
+  const api = useApi();
   const scoutRef = useRef<HTMLDivElement>(null);
   const connected = providers.filter((provider) => provider.connection);
   const capabilities = useQueries({
     queries: connected.map((provider) => ({
-      ...capabilitiesQuery(provider.id),
+      ...capabilitiesQuery(provider.id, api),
       staleTime: CAPABILITIES_STALE_MS,
     })),
   });

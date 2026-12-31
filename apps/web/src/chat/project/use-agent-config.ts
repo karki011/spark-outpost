@@ -6,20 +6,27 @@ import type {
   UpdateRedirectsRequest,
   UpdateTrustRequest,
 } from '@spark-outpost/contracts';
-import { agentConfigApi, agentConfigKey, projectTrustKey } from '../../api/agent-config.ts';
+import { agentConfigKey, createAgentConfigApi, projectTrustKey } from '../../api/agent-config.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+
+type AgentConfigApi = ReturnType<typeof createAgentConfigApi>;
 
 const CONFIG_STALE_MS = 15_000;
 
-export function agentConfigQuery(projectId: string) {
+export function agentConfigQuery(projectId: string, from: AgentConfigApi) {
   return {
     queryKey: agentConfigKey(projectId),
-    queryFn: () => agentConfigApi.get(projectId),
+    queryFn: () => from.get(projectId),
     staleTime: CONFIG_STALE_MS,
   };
 }
 
 export function useAgentConfig(projectId: string | null) {
-  return useQuery({ ...agentConfigQuery(projectId ?? ''), enabled: projectId !== null });
+  const configApi = usePlaceApi(createAgentConfigApi);
+  return useQuery({
+    ...agentConfigQuery(projectId ?? '', configApi),
+    enabled: projectId !== null,
+  });
 }
 
 export type AgentConfigChange =
@@ -28,23 +35,28 @@ export type AgentConfigChange =
   | { type: 'trust'; change: UpdateTrustRequest }
   | { type: 'redirects'; change: UpdateRedirectsRequest };
 
-function send(projectId: string, request: AgentConfigChange): Promise<RepoAgentConfig> {
+function send(
+  configApi: AgentConfigApi,
+  projectId: string,
+  request: AgentConfigChange,
+): Promise<RepoAgentConfig> {
   switch (request.type) {
     case 'settings':
-      return agentConfigApi.update(projectId, request.change);
+      return configApi.update(projectId, request.change);
     case 'mcp':
-      return agentConfigApi.setMcp(projectId, request.name, request.change);
+      return configApi.setMcp(projectId, request.name, request.change);
     case 'trust':
-      return agentConfigApi.setTrust(projectId, request.change);
+      return configApi.setTrust(projectId, request.change);
     case 'redirects':
-      return agentConfigApi.setRedirects(projectId, request.change);
+      return configApi.setRedirects(projectId, request.change);
   }
 }
 
 export function useAgentConfigChange(projectId: string) {
   const queryClient = useQueryClient();
+  const configApi = usePlaceApi(createAgentConfigApi);
   return useMutation({
-    mutationFn: (request: AgentConfigChange) => send(projectId, request),
+    mutationFn: (request: AgentConfigChange) => send(configApi, projectId, request),
     onSuccess: (config, request) => {
       queryClient.setQueryData(agentConfigKey(projectId), config);
       if (request.type === 'trust' || request.type === 'redirects') {

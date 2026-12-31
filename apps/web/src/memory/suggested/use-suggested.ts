@@ -4,9 +4,11 @@ import type { MemoryCommandResult } from '@spark-outpost/contracts';
 import { aboutMeKey } from '../../api/about-me.ts';
 import { campBriefingKey, campListKey } from '../../api/camp-memory.ts';
 import { ApiError } from '../../api/client.ts';
-import { aboutMeSuggestedKey, memorySuggestedApi } from '../../api/memory-suggested.ts';
+import { aboutMeSuggestedKey, createMemorySuggestedApi } from '../../api/memory-suggested.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export function useAboutMeSuggested() {
+  const memorySuggestedApi = usePlaceApi(createMemorySuggestedApi);
   return useQuery({
     queryKey: aboutMeSuggestedKey,
     queryFn: memorySuggestedApi.aboutMe,
@@ -27,6 +29,7 @@ function refusedByServer(error: unknown): boolean {
 
 export function useDecideSuggested(campId: string | null, decided: Decided) {
   const queryClient = useQueryClient();
+  const memorySuggestedApi = usePlaceApi(createMemorySuggestedApi);
   const attempt = useRef<{ id: string; operationId: string } | null>(null);
   const refresh = () =>
     Promise.all(

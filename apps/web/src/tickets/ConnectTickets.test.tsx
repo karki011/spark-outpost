@@ -3,9 +3,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TicketConnection, TicketConnections } from '@spark-outpost/contracts';
-import { setupDraftsApi } from '../setup-drafts/setup-drafts-api.ts';
+import { createSetupDraftsApi } from '../setup-drafts/setup-drafts-api.ts';
 import { ConnectTickets } from './ConnectTickets.tsx';
-import { ticketsApi } from './tickets-api.ts';
+import { createTicketsApi } from './tickets-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const setupDraftsApi = apiFor(LOCAL_CONNECTION, createSetupDraftsApi);
+const ticketsApi = apiFor(LOCAL_CONNECTION, createTicketsApi);
 
 afterEach(() => {
   cleanup();

@@ -6,7 +6,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { CHAT_LIST_PAGE, type ConversationSummary } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 
 type Pages = InfiniteData<ConversationSummary[], string>;
 type ListChange = (list: ConversationSummary[] | undefined) => ConversationSummary[] | undefined;
@@ -34,6 +34,7 @@ export function mergeChatPages(
 }
 
 export function useOlderChats(data: ConversationSummary[] | undefined) {
+  const api = useApi();
   const head = data ?? NO_CHATS;
   const [asked, setAsked] = useState(false);
   const [full, setFull] = useState(false);

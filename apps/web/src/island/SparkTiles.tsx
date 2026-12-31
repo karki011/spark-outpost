@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { TeammateState, TeammateView } from '@spark-outpost/contracts';
 import { queryKeys } from '../api/client.ts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
-import { teammatesApi } from '../teammates/teammates-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTeammatesApi } from '../teammates/teammates-api.ts';
 import { useTeammates } from '../teammates/use-teammates.ts';
 import { PlusIcon } from '../ui/icons.tsx';
 
@@ -109,6 +110,7 @@ function NewSparkTile({ index, onMake }: { index: number; onMake: () => void }) 
 export function SparkTiles(props: SparkTileActions) {
   const { loading, teammates } = useTeammates();
   const queryClient = useQueryClient();
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   const open = useMutation({
     mutationFn: teammatesApi.openHome,
     onSuccess: (chat, teammateId) => {

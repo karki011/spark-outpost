@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { listPath, meetingsApi } from './meetings-api.ts';
+import { listPath, createMeetingsApi } from './meetings-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import { MEETING_ID, detail, mockFetch } from './meetings-test-support.tsx';
+
+const meetingsApi = apiFor(LOCAL_CONNECTION, createMeetingsApi);
 
 afterEach(() => vi.unstubAllGlobals());
 

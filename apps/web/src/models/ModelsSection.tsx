@@ -1,9 +1,10 @@
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ProviderCardsView, RetiringPick } from '@spark-outpost/contracts';
-import { modelCardsApi, modelCardsKey } from '../api/model-cards.ts';
+import { createModelCardsApi, modelCardsKey } from '../api/model-cards.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ProviderMark } from '../brand/ProviderMark.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { RowHelp } from '../settings/RowHelp.tsx';
 import {
   cardsNote,
@@ -45,7 +46,7 @@ function CliUpdate({ view, check }: Pick<ProviderModelsProps, 'view' | 'check'>)
 }
 
 function RetiringPicks({ picks }: { picks: readonly RetiringPick[] }) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   return picks.map((pick) => (
     <div key={pick.model} className="mc-warn mc-picks" role="note">
       <span>{retiringPickTitle(pick)}</span>
@@ -104,6 +105,7 @@ function ProviderModels({ view, folded, picks, check }: ProviderModelsProps) {
 }
 
 export function ModelsSection() {
+  const modelCardsApi = usePlaceApi(createModelCardsApi);
   const cards = useQuery({ queryKey: modelCardsKey, queryFn: modelCardsApi.get });
   const [saved, setSaved] = useState(readSavedProvider);
   const { check, available } = useCheckModels(cards.data?.providers ?? []);

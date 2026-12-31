@@ -6,28 +6,30 @@ import {
   type ProviderId,
   type SwitchPicksRequest,
 } from '@spark-outpost/contracts';
-import { request } from './client.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 export const modelCardsKey = ['model-cards'] as const;
 
-export const modelCardsApi = {
-  get: (): Promise<ModelCardsResponse> => request(modelCardsResponseSchema, '/model-cards'),
-  setDelegationTier: (
-    provider: ProviderId,
-    update: DelegationTierUpdate,
-  ): Promise<ModelCardsResponse> =>
-    request(modelCardsResponseSchema, `/delegation-tiers/${provider}`, {
-      method: 'PUT',
-      body: JSON.stringify(update),
-    }),
-  setAddedModel: (provider: ProviderId, update: AddedModelUpdate): Promise<ModelCardsResponse> =>
-    request(modelCardsResponseSchema, `/model-cards/${provider}/added`, {
-      method: 'PUT',
-      body: JSON.stringify(update),
-    }),
-  switchPicks: (provider: ProviderId, update: SwitchPicksRequest): Promise<ModelCardsResponse> =>
-    request(modelCardsResponseSchema, `/model-cards/${provider}/switch-picks`, {
-      method: 'POST',
-      body: JSON.stringify(update),
-    }),
-};
+export function createModelCardsApi({ request }: PlaceConnection) {
+  return {
+    get: (): Promise<ModelCardsResponse> => request(modelCardsResponseSchema, '/model-cards'),
+    setDelegationTier: (
+      provider: ProviderId,
+      update: DelegationTierUpdate,
+    ): Promise<ModelCardsResponse> =>
+      request(modelCardsResponseSchema, `/delegation-tiers/${provider}`, {
+        method: 'PUT',
+        body: JSON.stringify(update),
+      }),
+    setAddedModel: (provider: ProviderId, update: AddedModelUpdate): Promise<ModelCardsResponse> =>
+      request(modelCardsResponseSchema, `/model-cards/${provider}/added`, {
+        method: 'PUT',
+        body: JSON.stringify(update),
+      }),
+    switchPicks: (provider: ProviderId, update: SwitchPicksRequest): Promise<ModelCardsResponse> =>
+      request(modelCardsResponseSchema, `/model-cards/${provider}/switch-picks`, {
+        method: 'POST',
+        body: JSON.stringify(update),
+      }),
+  };
+}

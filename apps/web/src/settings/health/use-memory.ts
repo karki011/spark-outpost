@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { appMemorySchema } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { sparkDesktop } from '../../desktop/desktop-bridge.ts';
 import { usePageHidden } from '../../ui/use-page-hidden.ts';
 import { memoryLine } from './memory-line.ts';
@@ -14,6 +14,7 @@ async function appMemory(): Promise<number | null> {
 }
 
 export function useMemoryLine(): string | null {
+  const api = useApi();
   const refetchInterval = usePageHidden() ? false : MEMORY_POLL_MS;
   const server = useQuery({
     queryKey: queryKeys.serverMemory,

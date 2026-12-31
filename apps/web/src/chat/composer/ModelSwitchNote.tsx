@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ChatSettings, ModelCard, Run } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../../api/client.ts';
-import { modelCardsApi, modelCardsKey } from '../../api/model-cards.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../../api/client.ts';
+import { createModelCardsApi, modelCardsKey } from '../../api/model-cards.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { InfoIcon, XIcon } from '../../ui/icons.tsx';
 import { cacheOwner, modelSwitchNote } from '../../usage/model-switch-cache.ts';
 import { useMinute } from '../message-actions/use-minute.ts';
@@ -22,6 +23,8 @@ export function ModelSwitchNote({ conversationId, settings, runs }: ModelSwitchN
   const last = useIdleCache(conversationId, settings?.provider ?? null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const provider = settings?.provider ?? null;
+  const api = useApi();
+  const modelCardsApi = usePlaceApi(createModelCardsApi);
   const cards = useQuery({
     queryKey: modelCardsKey,
     queryFn: modelCardsApi.get,
@@ -29,7 +32,7 @@ export function ModelSwitchNote({ conversationId, settings, runs }: ModelSwitchN
     staleTime: CAPABILITIES_STALE_MS,
   });
   const capabilities = useQuery({
-    ...capabilitiesQuery(provider ?? 'claude'),
+    ...capabilitiesQuery(provider ?? 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: provider !== null && last !== null,
   });

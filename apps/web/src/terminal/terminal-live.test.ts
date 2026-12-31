@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadTerminalLive, sessionOf, usageOf } from './terminal-live.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { createTerminalLive, sessionOf, usageOf } from './terminal-live.ts';
 
 const A = '0198c0de-0000-7000-8000-00000000000a';
 const B = '0198c0de-0000-7000-8000-00000000000b';
+
+const loadTerminalLive = (chat: string) => apiFor(LOCAL_CONNECTION, createTerminalLive).load(chat);
 
 const fetchMock = vi.fn(async () => new Response(JSON.stringify({ [A]: { session: null } })));
 

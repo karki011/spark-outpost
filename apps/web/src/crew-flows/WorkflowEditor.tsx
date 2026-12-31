@@ -22,7 +22,8 @@ import { RunStart } from './RunStart.tsx';
 import { RunsTab } from './RunsTab.tsx';
 import type { CrewSpark } from './spark-lookup.ts';
 import { StepsTab } from './StepsTab.tsx';
-import { testRunApi } from './test-run-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTestRunApi } from './test-run-api.ts';
 import { TestRun } from './TestRun.tsx';
 import { triggerLabels } from './triggers-model.ts';
 import { useWorkflowActivity } from './use-activity.ts';
@@ -72,6 +73,7 @@ function startTab(workflowId: string): EditorTab {
 
 function EditorBody({ initial, baseHash, sparks, sparkById, onClose, ...props }: EditorBodyProps) {
   const { id } = initial;
+  const testRunApi = usePlaceApi(createTestRunApi);
   const editor = useWorkflowDraft({
     id,
     hash: baseHash,

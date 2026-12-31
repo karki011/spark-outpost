@@ -125,7 +125,7 @@ describe('queue model', () => {
     expect(stripNote('waiting', [own])).toBe('Sends when this turn ends');
   });
 
-  it('says a thread report reaches the agent when it waits, unless the user’s message is ahead', () => {
+  it('says a message from the chat’s own thread reaches the agent before the turn ends, unless the user’s message is ahead', () => {
     const report = {
       ...item('r', 1),
       origin: 'chat' as const,
@@ -137,16 +137,16 @@ describe('queue model', () => {
     const second = { ...report, id: 'r2', position: 2 };
     const wrapUp = { ...item('w', 2), origin: 'chat' as const, threadNote: 'wrap_up' as const };
     const command = { ...item('c', 1), content: '/context' };
-    const whenItWaits = 'Reaches the agent when it waits, or when this turn ends';
-    expect(stripNote('agent-waits', [report])).toBe(whenItWaits);
-    expect(stripNote('waiting', [report])).toBe(whenItWaits);
+    const soon = 'Reaches the agent as soon as it can take it, at the latest when this turn ends';
+    expect(stripNote('agent-waits', [report])).toBe(soon);
+    expect(stripNote('waiting', [report])).toBe(soon);
     expect(stripNote('waiting', [report, second])).toBe(
-      'Reach the agent in order when it waits, or when this turn ends',
+      'Reach the agent in order as soon as it can take them, at the latest when this turn ends',
     );
     expect(stripNote('agent-waits', [report, wrapUp])).toBe(
-      'Your threads’ reports and replies reach the agent when it waits; the rest when this turn ends',
+      'Your threads’ messages reach the agent as soon as it can take them; the rest when this turn ends',
     );
-    expect(stripNote('waiting', [reply])).toBe(whenItWaits);
+    expect(stripNote('waiting', [reply])).toBe(soon);
     expect(stripNote('waiting', [fromElsewhere])).toBe('Sends when this turn ends');
     expect(stripNote('agent-waits', [wrapUp])).toBe('Sends when this turn ends');
     expect(stripNote('agent-waits', [command, report], false, KNOWN)).toBe(

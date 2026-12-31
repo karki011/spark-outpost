@@ -1,11 +1,12 @@
 import { useId } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConversationDetail } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { ChevronIcon, TickIcon } from '../ui/icons.tsx';
 import { usePopover } from '../ui/use-popover.ts';
 import { TeammateFace } from './TeammateFace.tsx';
-import { teammatesApi } from './teammates-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTeammatesApi } from './teammates-api.ts';
 import { useTeammates } from './use-teammates.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 
@@ -16,6 +17,8 @@ function talkState(detail: ConversationDetail) {
 export function TalkToChip({ conversationId }: { conversationId: string }) {
   const menuId = useId();
   const client = useQueryClient();
+  const api = useApi();
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   const { teammates, defaultTeammateId } = useTeammates();
   const chat = useQuery({
     queryKey: queryKeys.conversation(conversationId),

@@ -3,7 +3,7 @@ import {
   terminalLiveSchema,
   type TerminalLive,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 const MERGE_WINDOW_MS = 40;
 
@@ -14,36 +14,39 @@ interface Waiter {
   reject: (error: unknown) => void;
 }
 
-const waiting = new Map<string, Waiter[]>();
-let timer: ReturnType<typeof setTimeout> | undefined;
+export function createTerminalLive({ request }: PlaceConnection) {
+  const waiting = new Map<string, Waiter[]>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
-function schedule(): void {
-  timer ??= setTimeout(flush, MERGE_WINDOW_MS);
-}
+  function schedule(): void {
+    timer ??= setTimeout(flush, MERGE_WINDOW_MS);
+  }
 
-function flush(): void {
-  timer = undefined;
-  const chats = [...waiting.keys()].slice(0, TERMINAL_LIVE_MAX_CHATS);
-  const batch = chats.map((chat) => [chat, waiting.get(chat)!] as const);
-  for (const chat of chats) waiting.delete(chat);
-  if (waiting.size > 0) schedule();
-  request(terminalLiveSchema, `/terminal-live?chats=${chats.join(',')}`).then(
-    (live) => {
-      for (const [chat, waiters] of batch) {
-        for (const waiter of waiters) waiter.resolve(live[chat] ?? {});
-      }
-    },
-    (error: unknown) => {
-      for (const [, waiters] of batch) for (const waiter of waiters) waiter.reject(error);
-    },
-  );
-}
+  function flush(): void {
+    timer = undefined;
+    const chats = [...waiting.keys()].slice(0, TERMINAL_LIVE_MAX_CHATS);
+    const batch = chats.map((chat) => [chat, waiting.get(chat)!] as const);
+    for (const chat of chats) waiting.delete(chat);
+    if (waiting.size > 0) schedule();
+    request(terminalLiveSchema, `/terminal-live?chats=${chats.join(',')}`).then(
+      (live) => {
+        for (const [chat, waiters] of batch) {
+          for (const waiter of waiters) waiter.resolve(live[chat] ?? {});
+        }
+      },
+      (error: unknown) => {
+        for (const [, waiters] of batch) for (const waiter of waiters) waiter.reject(error);
+      },
+    );
+  }
 
-export function loadTerminalLive(chat: string): Promise<ChatTerminalLive> {
-  return new Promise((resolve, reject) => {
-    waiting.set(chat, [...(waiting.get(chat) ?? []), { resolve, reject }]);
-    schedule();
-  });
+  return {
+    load: (chat: string): Promise<ChatTerminalLive> =>
+      new Promise((resolve, reject) => {
+        waiting.set(chat, [...(waiting.get(chat) ?? []), { resolve, reject }]);
+        schedule();
+      }),
+  };
 }
 
 export function sessionOf(live: ChatTerminalLive) {

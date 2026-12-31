@@ -17,7 +17,11 @@ import {
   WARNING_TEXT,
   parseCustomDomain,
 } from './custom-domain.ts';
-import { phoneApi } from './phone-api.ts';
+import { createPhoneApi } from './phone-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 interface CustomDomainFormProps {
   forwardTo: string | null;

@@ -6,11 +6,12 @@ import {
   type MemoryImpact,
 } from '@spark-outpost/contracts';
 import { requestChat } from '../app/chat-request.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import {
-  analyticsApi,
   analyticsKeys,
+  createAnalyticsApi,
   type RangeChoice,
   type ImpactFilters,
 } from './analytics-api.ts';
@@ -97,7 +98,8 @@ function Filters({
 }
 
 export function MemoryImpactSection({ choice }: { choice: RangeChoice }) {
-  const { session } = useRemoteClient();
+  const { session } = usePaneRemote();
+  const analyticsApi = usePlaceApi(createAnalyticsApi);
   const id = useId();
   const [filters, setFilters] = useState<ImpactFilters>({ sparkId: '', campId: '', provider: '' });
   const query = useQuery({

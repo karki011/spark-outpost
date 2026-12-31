@@ -22,7 +22,12 @@ import { createMainAgent, type MainAgent } from './main-agent.ts';
 import { createThreadMainAgent } from './thread-status.ts';
 import type { AttachmentFolder } from './attachment-files.ts';
 import { followUpBlocks, TEXT_ONLY } from './conversation-prompt.ts';
-import { createIdleInbox, deliveringWhenIdle, type IdleInbox } from './idle-inbox.ts';
+import {
+  createIdleInbox,
+  deliveringWhenIdle,
+  holdingWhileAsked,
+  type IdleInbox,
+} from './idle-inbox.ts';
 import { nextMessage, untilFailure } from './steering.ts';
 import type { TurnMapper } from './subagent-updates.ts';
 import {
@@ -110,10 +115,12 @@ export async function runPrompts(loop: PromptLoop): Promise<TurnStop> {
   const requested = taken.steeringAfter(turn.steering);
   const inbox = createIdleInbox(background && !steers ? requested : undefined, {
     ...(readsWhileWorking ? { readsWhileWorking } : {}),
-    parkedOnBackgroundWork: () => background?.busy() === true && asksOpen?.() !== true,
+    ...(asksOpen ? { asksOpen } : {}),
     ...(holdCeilingMs === undefined ? {} : { ceilingMs: holdCeilingMs }),
   });
-  const steering = background ? deliveringWhenIdle(requested, inbox) : requested;
+  const steering = background
+    ? deliveringWhenIdle(requested, inbox)
+    : holdingWhileAsked(requested, asksOpen);
   const main = background ? createMainAgent(loop.push) : createThreadMainAgent(loop.push);
   const detach = loop.steer(main.noting(steering));
   try {

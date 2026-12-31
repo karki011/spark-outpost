@@ -1,6 +1,7 @@
 import { useQueries, useQuery, type Query, type QueryKey } from '@tanstack/react-query';
 import type { ChangeEntry, ChangePage } from '@spark-outpost/contracts';
-import { diffApi, diffKeys, FILE_PAGE_SIZE, type PageParams } from '../diff-api.ts';
+import { createDiffApi, diffKeys, FILE_PAGE_SIZE, type PageParams } from '../diff-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 const PAGE_STALE_MS = 30_000;
 
@@ -29,6 +30,7 @@ export function useFirstPage(
   q: string,
   repo: string | null,
 ) {
+  const diffApi = usePlaceApi(createDiffApi);
   const first = params(version, q, repo, 0);
   return useQuery({
     queryKey: diffKeys.page(taskId, first),
@@ -47,6 +49,7 @@ export function useFilePages(
   first: ChangePage | undefined,
   pages: readonly number[],
 ): (index: number) => ChangeEntry | null {
+  const diffApi = usePlaceApi(createDiffApi);
   const later = pages.filter((page) => page > 0);
   const results = useQueries({
     queries: later.map((page) => {

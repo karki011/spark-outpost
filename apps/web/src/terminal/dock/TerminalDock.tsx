@@ -26,6 +26,7 @@ import { StopShellConfirm } from './StopShellConfirm.tsx';
 import { CHAT_MENU_BUTTON_ID } from '../../audit/ChatHeaderMenu.tsx';
 import { TERMINAL_DOCK_ID } from './terminal-pane.tsx';
 import { usePaneId } from '../../chat/split/chat-pane.ts';
+import { usePlaceConnection } from '../../places/PlaceScope.tsx';
 
 interface Stopping {
   tabId: string;
@@ -122,6 +123,7 @@ export function TerminalDock({ chatId, preload = false }: { chatId: string; prel
 }
 
 function OpenDock({ chatId, shells }: { chatId: string; shells: ChatShells }) {
+  const connection = usePlaceConnection();
   const [height, setHeight] = useDockHeight();
   const section = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -149,7 +151,7 @@ function OpenDock({ chatId, shells }: { chatId: string; shells: ChatShells }) {
   );
 
   const requestClose = async (tab: ShellTab) => {
-    const command = await shellCommand(chatId, tab.id);
+    const command = await shellCommand(connection, chatId, tab.id);
     if (!command) {
       closeShell(chatId, tab.id);
       return;
@@ -198,7 +200,7 @@ function OpenDock({ chatId, shells }: { chatId: string; shells: ChatShells }) {
             className="icon-btn term-add"
             aria-label="New terminal"
             {...addTip.triggerProps}
-            onClick={() => newShell(chatId)}
+            onClick={() => newShell(connection, chatId)}
           >
             <PlusIcon />
           </button>
@@ -250,7 +252,7 @@ function OpenDock({ chatId, shells }: { chatId: string; shells: ChatShells }) {
             className="btn sm"
             onClick={() => {
               closeShell(chatId, active.id);
-              newShell(chatId);
+              newShell(connection, chatId);
             }}
           >
             Start a new terminal

@@ -11,7 +11,7 @@ import {
   type ProviderSetup,
   type Run,
 } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../../api/client.ts';
 import { useCustomAgents } from '../../api/custom-agents.ts';
 import { NotReviewedTag } from '../../providers/NotReviewedTag.tsx';
 import { AgentIcon, savedAgentIcon } from '../../providers/agents/AgentIcon.tsx';
@@ -108,10 +108,11 @@ export function ModelPicker({
   }, [focusRequest, panelRef, returnFocusRef]);
   const [direction, setDirection] = useState(1);
   const provider = settings.provider;
+  const api = useApi();
 
   const capabilityQueries = useQueries({
     queries: providers.map((entry) => ({
-      ...capabilitiesQuery(entry.id),
+      ...capabilitiesQuery(entry.id, api),
       staleTime: CAPABILITIES_STALE_MS,
       enabled: entry.id === provider || open,
     })),

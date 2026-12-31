@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@spark-outpost/contracts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { Switch } from '../ui/Switch.tsx';
 import { wrapTabFocus } from '../ui/focus-trap.ts';
 
@@ -20,6 +21,7 @@ interface NotGitDialogProps {
 export function NotGitDialog({ project, problem, inline, onDone }: NotGitDialogProps) {
   const ids = useId();
   const queryClient = useQueryClient();
+  const projectsApi = usePlaceApi(createProjectsApi);
   const panelRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
   const [makeRepository, setMakeRepository] = useState(false);

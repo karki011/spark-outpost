@@ -3,7 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { ticketSourceIdSchema, type TicketSourceId } from '@spark-outpost/contracts';
 import type { DetailTicket } from './TicketDetail.tsx';
 import { ticketId } from './ticket-model.ts';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 
 export function splitTicketId(id: string): { source: TicketSourceId; key: string } | null {
   const colon = id.indexOf(':');
@@ -40,6 +41,7 @@ export function useTicketTrail(selectedId: string | null, select: (id: string | 
 }
 
 export function useOutsideTicket(id: string | null) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const ref = id ? splitTicketId(id) : null;
   const view = useQuery({
     queryKey: ticketKeys.view(ref?.source ?? 'jira', ref?.key ?? ''),

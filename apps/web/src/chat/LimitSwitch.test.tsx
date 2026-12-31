@@ -23,22 +23,25 @@ const capabilities = {
 } as unknown as ProviderCapabilities;
 
 const calls = vi.hoisted(() => ({ order: [] as string[] }));
-vi.mock('../api/client.ts', () => ({
-  CAPABILITIES_STALE_MS: 60_000,
-  capabilitiesQuery: (provider: string) => ({
-    queryKey: ['capabilities', provider],
-    queryFn: async () => capabilities,
-  }),
-  queryKeys: { conversations: ['conversations'] },
-  api: {
+vi.mock('../api/client.ts', () => {
+  const api = {
     updateChatSettings: async (_id: string, change: { model: string }) => {
       calls.order.push(`model ${change.model}`);
     },
     sendMessage: async (_id: string, _key: string, content: string) => {
       calls.order.push(`send ${content}`);
     },
-  },
-}));
+  };
+  return {
+    CAPABILITIES_STALE_MS: 60_000,
+    capabilitiesQuery: (provider: string) => ({
+      queryKey: ['capabilities', provider],
+      queryFn: async () => capabilities,
+    }),
+    queryKeys: { conversations: ['conversations'] },
+    useApi: () => api,
+  };
+});
 vi.mock('../api/chat-detail.ts', () => ({ invalidateChatDetail: async () => undefined }));
 const { LimitSwitch } = await import('./LimitSwitch.tsx');
 

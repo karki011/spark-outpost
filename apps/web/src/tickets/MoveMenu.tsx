@@ -9,7 +9,8 @@ import {
 } from '@spark-outpost/contracts';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { Glyph } from './ticket-icons.tsx';
-import { refreshTicket, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { refreshTicket, createTicketsApi } from './tickets-api.ts';
 
 interface MoveMenuProps {
   source: TicketSourceId;
@@ -21,6 +22,7 @@ interface MoveMenuProps {
 const movesInFlight = new Set<string>();
 
 export function useMoveTicket(source: TicketSourceId, ticketKey: string, sourceName: string) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   const [note, setNote] = useState<string | null>(null);
   const mutationKey = ['ticket-move', source, ticketKey];

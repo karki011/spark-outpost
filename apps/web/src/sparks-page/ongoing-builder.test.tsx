@@ -3,8 +3,12 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { builderApi } from './builder-api.ts';
+import { createBuilderApi } from './builder-api.ts';
 import { forgetClosedBuilder, useOngoingBuilder } from './ongoing-builder.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const builderApi = apiFor(LOCAL_CONNECTION, createBuilderApi);
 
 type Current = Awaited<ReturnType<typeof builderApi.current>>;
 

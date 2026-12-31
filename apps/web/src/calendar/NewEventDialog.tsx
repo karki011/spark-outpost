@@ -6,11 +6,12 @@ import {
   type CalendarStatus,
   type CalendarVideo,
 } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { InfoTip } from '../ui/InfoTip.tsx';
 import { ModalFrame } from '../ui/ModalFrame.tsx';
 import { useZoomStatus } from '../zoom/use-zoom.ts';
-import { calendarApi, calendarKeys } from './calendar-api.ts';
+import { calendarKeys, createCalendarApi } from './calendar-api.ts';
 import { AllowGoogleChanges } from './EventReply.tsx';
 import {
   defaultTimes,
@@ -35,6 +36,7 @@ function createLabel(guests: number): string {
 }
 
 export function NewEventDialog({ status, date, today, now, onClose }: NewEventDialogProps) {
+  const calendarApi = usePlaceApi(createCalendarApi);
   const ids = useId();
   const queryClient = useQueryClient();
   const calendars = eventCalendars(status);

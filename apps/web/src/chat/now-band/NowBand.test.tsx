@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ConversationDetail, Run, WorkflowRun } from '@spark-outpost/contracts';
-import { api } from '../../api/client.ts';
-import { backgroundTasksApi } from '../../api/background-tasks.ts';
+import { createApi } from '../../api/client.ts';
+import { createBackgroundTasksApi } from '../../api/background-tasks.ts';
 import { workflowRunKeys } from '../../crew-flows/runs-api.ts';
 import { member, orchestration } from '../../crew/test-orchestration.ts';
 import { WorkflowCardFocusContext, type WorkflowCardFocus } from '../workflow-card/card-focus.ts';
@@ -12,6 +12,11 @@ import { prWatchesKey } from '../pull-request/pr-follow-up-api.ts';
 import { createStatusStore, type StatusStore } from '../status/status-store.ts';
 import type { StopControl } from '../use-stop.ts';
 import { NowBand } from './NowBand.tsx';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
+const backgroundTasksApi = apiFor(LOCAL_CONNECTION, createBackgroundTasksApi);
 
 afterEach(() => {
   cleanup();

@@ -2,8 +2,12 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CHAT_LIST_PAGE, type ConversationSummary } from '@spark-outpost/contracts';
-import { api } from '../../api/client.ts';
+import { createApi } from '../../api/client.ts';
 import { useChatSplit } from './use-chat-split.ts';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const api = apiFor(LOCAL_CONNECTION, createApi);
 
 const summary = (id: string) => ({ id, title: id, archivedAt: null }) as ConversationSummary;
 const save = (value: unknown) =>

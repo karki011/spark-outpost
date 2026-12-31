@@ -7,8 +7,9 @@ import {
   type TeammateView,
   type UpdateTeammateRequest,
 } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createSetupApi, setupKey } from '../api/setup.ts';
 import { TeammateDefaults, type DefaultsDraft } from '../teammates/TeammateDefaults.tsx';
 import { MoveIcon } from '../ui/icons.tsx';
 import { useSparkSave } from './use-spark-save.ts';
@@ -40,12 +41,14 @@ function withUpdate(stored: DefaultsDraft, update: UpdateTeammateRequest): Defau
 
 export function SparkRunsOn({ spark }: { spark: TeammateView }) {
   const titleId = useId();
+  const api = useApi();
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const save = useSparkSave(spark.id);
   const stored = defaultsOf(spark);
   const shown = save.isPending && save.variables ? withUpdate(stored, save.variables) : stored;
   const capabilities = useQuery({
-    ...capabilitiesQuery(shown.provider ?? 'claude'),
+    ...capabilitiesQuery(shown.provider ?? 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: shown.provider !== null && shown.agentMode !== null,
   });

@@ -11,8 +11,8 @@ import {
   type RemoteSession,
   type TailscaleState,
 } from '@spark-outpost/contracts';
-import { cloudflareApi } from '../cloudflare/cloudflare-api.ts';
-import { setupDraftsApi } from '../setup-drafts/setup-drafts-api.ts';
+import { createCloudflareApi } from '../cloudflare/cloudflare-api.ts';
+import { createSetupDraftsApi } from '../setup-drafts/setup-drafts-api.ts';
 import {
   CONFIRM_LABEL,
   CUSTOM_ON_NOTE,
@@ -28,6 +28,11 @@ import {
 } from './custom-domain.ts';
 import { MacPhonePage } from './MacPhonePage.tsx';
 import { onNote } from './phone-copy.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const cloudflareApi = apiFor(LOCAL_CONNECTION, createCloudflareApi);
+const setupDraftsApi = apiFor(LOCAL_CONNECTION, createSetupDraftsApi);
 
 const SETTLE = { timeout: 3000 };
 const FORWARD = 'http://127.0.0.1:34344';

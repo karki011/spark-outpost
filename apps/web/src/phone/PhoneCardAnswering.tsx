@@ -8,7 +8,8 @@ import {
   type RemoteCardKind,
   type RemoteSession,
 } from '@spark-outpost/contracts';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { PhoneGroup } from './PhoneSection.tsx';
 import { hostWords } from '../desktop/host-words.ts';
 
@@ -32,6 +33,7 @@ function toggled(list: readonly RemoteCardKind[], kind: RemoteCardKind, keep: bo
 
 export function PhoneCardAnswering({ answering }: { answering: RemoteCardAnswering }) {
   const queryClient = useQueryClient();
+  const phoneApi = usePlaceApi(createPhoneApi);
   const name = useId();
   const [draft, setDraft] = useState<RemoteCardAnswering | null>(null);
   const saving = useRef(0);

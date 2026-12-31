@@ -3,13 +3,15 @@ import type { MemorySuggestion, MemorySuggestionsState } from '@spark-outpost/co
 import { aboutMeKey } from '../../api/about-me.ts';
 import { ApiError } from '../../api/client.ts';
 import { memoryLearningKey } from '../../api/memory-learning.ts';
-import { memorySuggestionsApi, memorySuggestionsKey } from '../../api/memory-suggestions.ts';
+import { createMemorySuggestionsApi, memorySuggestionsKey } from '../../api/memory-suggestions.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { sparkMemoryKey } from '../memory-api.ts';
 
 const REVIEW_CHECK_MS = 3_000;
 const SPARK_MEMORIES = ['teammates', 'memory'] as const;
 
 export function useMemorySuggestions() {
+  const memorySuggestionsApi = usePlaceApi(createMemorySuggestionsApi);
   return useQuery({
     queryKey: memorySuggestionsKey,
     queryFn: memorySuggestionsApi.state,
@@ -47,6 +49,7 @@ function acceptBody({ suggestion, operationId, text }: Accept) {
 }
 
 export function useAcceptSuggestion() {
+  const memorySuggestionsApi = usePlaceApi(createMemorySuggestionsApi);
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (accept: Accept) =>

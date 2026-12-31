@@ -1,6 +1,7 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import type { TicketDetail, TicketSourceId, TicketView } from '@spark-outpost/contracts';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 
 export interface Ancestors {
   chain: TicketDetail[];
@@ -24,6 +25,7 @@ export function ancestorKeys(
 }
 
 export function useAncestors(source: TicketSourceId, ticket: TicketDetail | undefined): Ancestors {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const client = useQueryClient();
   const cached = (key: string) =>
     client.getQueryData<TicketView>(ticketKeys.view(source, key))?.ticket;

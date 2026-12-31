@@ -3,10 +3,14 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import type { RemoteSession } from '@spark-outpost/contracts';
 import { line, memoryView } from '../memory/memory-test-support.tsx';
-import { phoneApi } from '../phone/phone-api.ts';
+import { createPhoneApi } from '../phone/phone-api.ts';
 import { forgetIdentityEdits } from './identity-drafts.ts';
 import { more, openEditor, openSpark, pip, serve, show, wren } from './spark-page-test-kit.tsx';
 import { openSparkMemory } from './sparks-route.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 afterEach(() => {
   cleanup();

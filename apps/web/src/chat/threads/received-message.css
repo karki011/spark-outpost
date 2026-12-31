@@ -1,0 +1,56 @@
+.rcv {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  margin: var(--space-2) 0;
+}
+
+.rcv-from {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.rcv-from svg {
+  flex: none;
+}
+
+.rcv-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  max-width: 82%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.rcv-body {
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.rcv-body > :last-child {
+  margin-bottom: 0;
+}
+
+.rcv-body[data-clipped='true'] {
+  max-height: 7.5em;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 55%, transparent);
+}
+
+.rcv-more {
+  margin-left: calc(-1 * var(--space-3));
+}

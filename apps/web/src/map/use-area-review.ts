@@ -2,7 +2,8 @@ import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { MapArea, MapCategory, ProjectMap } from '@spark-outpost/contracts';
 import type { ToastSpec } from '../conversations/use-toast.ts';
-import { mapApi, mapKeys } from './map-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createMapApi, mapKeys } from './map-api.ts';
 import { CATEGORY_LABELS } from './map-model.ts';
 
 function replaceArea(map: ProjectMap | undefined, area: MapArea): ProjectMap | undefined {
@@ -12,6 +13,7 @@ function replaceArea(map: ProjectMap | undefined, area: MapArea): ProjectMap | u
 
 export function useAreaReview(show: (toast: ToastSpec) => void) {
   const queryClient = useQueryClient();
+  const mapApi = usePlaceApi(createMapApi);
 
   const save = useCallback(
     async (projectId: string, area: MapArea, category: MapCategory | null) => {
@@ -30,7 +32,7 @@ export function useAreaReview(show: (toast: ToastSpec) => void) {
         return null;
       }
     },
-    [queryClient, show],
+    [mapApi, queryClient, show],
   );
 
   return useCallback(

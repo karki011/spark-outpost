@@ -6,8 +6,9 @@ import {
   type ConversationSummary,
 } from '@spark-outpost/contracts';
 import { queryKeys } from '../api/client.ts';
-import { approvalsApi } from '../api/approvals.ts';
+import { createApprovalsApi } from '../api/approvals.ts';
 import { attentionKey } from '../attention/attention-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { answeredChat, rowAnswer } from './row-answer.ts';
 
 export type AnswerSide = 'allow' | 'deny';
@@ -38,6 +39,7 @@ function withoutKey(errors: ReadonlyMap<string, string>, chatId: string) {
 
 export function HomeAnswersProvider({ children }: { children: ReactNode }) {
   const client = useQueryClient();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const [errors, setErrors] = useState<ReadonlyMap<string, string>>(new Map());
   const mutation = useMutation({
     mutationFn: ({ chat, side }: { chat: ConversationSummary; side: AnswerSide }) => {

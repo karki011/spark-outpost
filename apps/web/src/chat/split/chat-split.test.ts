@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CHAT_LIST_PAGE, type ConversationSummary } from '@spark-outpost/contracts';
 import {
   NO_SPLIT,
@@ -10,12 +10,13 @@ import {
   openThread,
   parseSplit,
   restoredSplit,
+  saveSplit,
   showChat,
   showOverThread,
   type ChatSplit,
 } from './chat-split.ts';
 
-const PAIR: ChatSplit = { primary: 'a', secondary: 'b', focus: 'primary', ratio: 0.5 };
+const PAIR: ChatSplit = { ...NO_SPLIT, primary: 'a', secondary: 'b', ratio: 0.5 };
 
 function summary(id: string, archivedAt: string | null = null): ConversationSummary {
   return { id, archivedAt } as ConversationSummary;
@@ -201,5 +202,82 @@ describe('a saved split', () => {
     expect(restoredSplit(PAIR, [summary('a'), ...page.slice(1)])).toBe(PAIR);
     const archived = [summary('a'), summary('b', '2026-11-01T00:00:00.000Z'), ...page.slice(2)];
     expect(restoredSplit(PAIR, archived)).toMatchObject({ primary: 'a', secondary: null });
+  });
+});
+
+describe('the computer of each pane', () => {
+  const STUDIO = 'place-studio';
+  const HERE = NO_SPLIT.places.primary;
+
+  it('is this computer unless a chat is opened from another one', () => {
+    expect(showChat(NO_SPLIT, 'a', false).places).toEqual(NO_SPLIT.places);
+    expect(openBeside(NO_SPLIT, 'b', 'a').places).toEqual(NO_SPLIT.places);
+    expect(openThread(NO_SPLIT, 'thread', 'camp', false).places).toEqual(NO_SPLIT.places);
+    expect(parseSplit({ ...PAIR, places: { primary: STUDIO, secondary: STUDIO } }).places).toEqual(
+      NO_SPLIT.places,
+    );
+  });
+
+  it('follows the chat into the pane it opens in', () => {
+    expect(showChat(NO_SPLIT, 'r', false, STUDIO).places).toEqual({
+      primary: STUDIO,
+      secondary: HERE,
+    });
+    const beside = openBeside(PAIR, 'r', 'a', STUDIO);
+    expect(beside).toMatchObject({ primary: 'a', secondary: 'r', focus: 'secondary' });
+    expect(beside.places).toEqual({ primary: HERE, secondary: STUDIO });
+    expect(showChat(beside, 'c', false).places).toEqual(NO_SPLIT.places);
+    expect(showChat(beside, 'c', true, STUDIO).places).toEqual({
+      primary: STUDIO,
+      secondary: STUDIO,
+    });
+  });
+
+  it('moves with the chat when the other pane closes', () => {
+    const beside = openBeside(PAIR, 'r', 'a', STUDIO);
+    expect(closePane(beside, 'primary')).toMatchObject({
+      primary: 'r',
+      secondary: null,
+      places: { primary: STUDIO, secondary: HERE },
+    });
+    expect(closePane(beside, 'secondary').places).toEqual(NO_SPLIT.places);
+    expect(expandPane(beside, 'secondary').places.primary).toBe(STUDIO);
+  });
+});
+
+describe('saveSplit', () => {
+  const saved = () => {
+    const store = { setItem: vi.fn() };
+    vi.stubGlobal('localStorage', store);
+    return store.setItem;
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('writes what it always wrote for chats on this computer', () => {
+    const written = saved();
+    saveSplit({ ...PAIR, focus: 'secondary' });
+    saveSplit({ ...NO_SPLIT, primary: 'a', ratio: 0.4 });
+    saveSplit(NO_SPLIT);
+    expect(written.mock.calls).toEqual([
+      [
+        'spark-outpost.chat-split',
+        '{"primary":"a","secondary":"b","focus":"secondary","ratio":0.5}',
+      ],
+      ['spark-outpost.chat-split', '{"primary":"a","ratio":0.4}'],
+      ['spark-outpost.chat-split', '{"ratio":0.5}'],
+    ]);
+  });
+
+  it('leaves out a pane that shows another computer', () => {
+    const written = saved();
+    saveSplit(openBeside(PAIR, 'r', 'a', 'place-studio'));
+    saveSplit(closePane(openBeside(PAIR, 'r', 'a', 'place-studio'), 'primary'));
+    saveSplit({ ...PAIR, places: { primary: 'place-studio', secondary: NO_SPLIT.places.primary } });
+    expect(written.mock.calls.map((call) => call[1])).toEqual([
+      '{"primary":"a","ratio":0.5}',
+      '{"ratio":0.5}',
+      '{"primary":"b","ratio":0.5}',
+    ]);
   });
 });

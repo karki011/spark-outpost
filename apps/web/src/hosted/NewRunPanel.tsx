@@ -5,6 +5,7 @@ import {
   type HostedPublishChoice,
   type StartHostedRunRequest,
 } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { usePhoneSheet } from '../spark-run/use-phone-sheet.ts';
 import { sparkRunKeys } from '../spark-run/spark-run-api.ts';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
@@ -12,7 +13,7 @@ import { XIcon } from '../ui/icons.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { AgentField, agentPick, defaultAgentKey } from './AgentField.tsx';
-import { hostedRunApi, hostedRunKeys } from './hosted-run-api.ts';
+import { createHostedRunApi, hostedRunKeys } from './hosted-run-api.ts';
 import { PublishChoiceField } from './PublishResult.tsx';
 import './hosted-run.css';
 
@@ -48,6 +49,7 @@ function sameTry(last: StartHostedRunRequest | null, ask: RunAsk): StartHostedRu
 
 export function NewRunPanel({ onClose, onStarted }: NewRunPanelProps) {
   const client = useQueryClient();
+  const hostedRunApi = usePlaceApi(createHostedRunApi);
   const options = useQuery({ queryKey: hostedRunKeys.options, queryFn: hostedRunApi.options });
   const [task, setTask] = useState('');
   const [repositoryId, setRepositoryId] = useState(NO_REPOSITORY);

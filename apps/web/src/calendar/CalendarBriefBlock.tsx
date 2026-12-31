@@ -6,14 +6,14 @@ import {
   spanOf,
   workWindow,
 } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { duration, span } from './calendar-format.ts';
 import { DayShapeBar } from './DayShapeBar.tsx';
 import { openTodayDay } from './today-request.ts';
 import { localDate, useCalendarDay, useCalendarState } from './use-calendar.ts';
 
 export function CalendarBriefBlock({ now }: { now: number }) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const { state, status } = useCalendarState();
   const on = !remote && state === 'ready' && status?.settings.briefBlock === true;
   const date = localDate(now);

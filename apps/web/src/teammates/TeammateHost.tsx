@@ -10,13 +10,15 @@ import {
   useTeammateUi,
   type PendingDelete,
 } from './teammate-store.ts';
-import { teammateKeys, teammatesApi } from './teammates-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTeammatesApi, teammateKeys } from './teammates-api.ts';
 import { useTeammates } from './use-teammates.ts';
 
 const GRACE_SECONDS = 10;
 
 function DeleteGrace({ pending }: { pending: PendingDelete }) {
   const client = useQueryClient();
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   const remove = async () => {
     try {
       await teammatesApi.remove(pending.id);

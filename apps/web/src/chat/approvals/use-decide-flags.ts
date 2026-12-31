@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { RailFlagDecision } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { invalidateChatDetail } from '../../api/chat-detail.ts';
 import { taskKeys } from '../../tasks/task-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 interface FlagDecisions {
   ids: readonly string[];
@@ -11,6 +12,7 @@ interface FlagDecisions {
 
 export function useDecideFlags(conversationId: string) {
   const queryClient = useQueryClient();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   return useMutation({
     mutationFn: ({ ids, action }: FlagDecisions) =>
       Promise.all(ids.map((id) => approvalsApi.decideFlag(id, { action }))),

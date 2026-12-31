@@ -7,7 +7,7 @@ import {
   type ChainVerification,
   type ProtocolDirection,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 export interface LogFilters {
   direction: ProtocolDirection | null;
@@ -35,13 +35,15 @@ function logQuery(after: number, filters: LogFilters): string {
   return params.toString();
 }
 
-export const auditApi = {
-  summary: (conversationId: string): Promise<AuditSummary> =>
-    request(auditSummarySchema, `/conversations/${conversationId}/audit/summary`),
-  verify: (runId: string): Promise<ChainVerification> =>
-    request(chainVerificationSchema, `/runs/${runId}/audit/verify`),
-  log: (runId: string, after: number, filters: LogFilters): Promise<AuditLogPage> =>
-    request(auditLogPageSchema, `/runs/${runId}/audit/log?${logQuery(after, filters)}`),
-  exportUrl: (conversationId: string, format: 'jsonl' | 'csv') =>
-    `/api/conversations/${conversationId}/audit/export.${format}`,
-};
+export function createAuditApi({ request }: PlaceConnection) {
+  return {
+    summary: (conversationId: string): Promise<AuditSummary> =>
+      request(auditSummarySchema, `/conversations/${conversationId}/audit/summary`),
+    verify: (runId: string): Promise<ChainVerification> =>
+      request(chainVerificationSchema, `/runs/${runId}/audit/verify`),
+    log: (runId: string, after: number, filters: LogFilters): Promise<AuditLogPage> =>
+      request(auditLogPageSchema, `/runs/${runId}/audit/log?${logQuery(after, filters)}`),
+    exportUrl: (conversationId: string, format: 'jsonl' | 'csv') =>
+      `/api/conversations/${conversationId}/audit/export.${format}`,
+  };
+}

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Compaction, ConversationDetail, PromptCacheLast } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { compactedSinceReply } from '../../usage/format.ts';
 import { activeRun } from '../turns.ts';
 
@@ -11,6 +11,7 @@ export function chatIdle(detail: ConversationDetail): boolean {
 }
 
 export function useCompactions(conversationId: string): readonly Compaction[] | undefined {
+  const api = useApi();
   return useQuery({
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),
@@ -22,6 +23,7 @@ export function useIdleCache(
   conversationId: string,
   provider: string | null,
 ): PromptCacheLast | null {
+  const api = useApi();
   const detail = useQuery({
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),

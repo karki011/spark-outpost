@@ -13,9 +13,10 @@ import {
 import { flushSync } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { ConversationDetail } from '@spark-outpost/contracts';
-import { diffApi, diffKeys } from '../../diff/diff-api.ts';
+import { createDiffApi, diffKeys } from '../../diff/diff-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { prefersReducedMotion } from '../../ui/motion.ts';
-import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
+import { createPrFollowUpApi, prWatchesQueryFor } from '../pull-request/pr-follow-up-api.ts';
 import { MarkIcon } from '../rail/RailIcons.tsx';
 import { OUTLINE_MARK_LABELS, chatOutline, type OutlineEntry } from './outline-model.ts';
 import { scrollToShow, tickAfterKey, tickReach } from './tick-model.ts';
@@ -43,12 +44,15 @@ function scrollToAnchor(anchor: string): boolean {
 }
 
 function useChatOutline(detail: ConversationDetail, taskId: string | null): OutlineEntry[] {
+  const diffApi = usePlaceApi(createDiffApi);
   const changes = useQuery({
     queryKey: diffKeys.summary(taskId ?? ''),
     queryFn: () => diffApi.summary(taskId ?? ''),
     enabled: taskId !== null,
   });
-  const watches = useQuery(prWatchesQuery(detail.conversation.id));
+  const watches = useQuery(
+    prWatchesQueryFor(usePlaceApi(createPrFollowUpApi), detail.conversation.id),
+  );
   const changedRuns = changes.data?.runs;
   const watched = watches.data?.watches;
   const { messages, runs, approvals, plans, memberMessages, orchestrations } = detail;

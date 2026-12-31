@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { BrowserHistoryRange, BrowserProfile } from '@spark-outpost/contracts';
-import { browserHistoryApi, browserHistoryKey } from '../api/browser-history.ts';
+import { createBrowserHistoryApi, browserHistoryKey } from '../api/browser-history.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { desktopBrowserView } from '../desktop/desktop-bridge.ts';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import { countLabel } from '../ui/count-label.ts';
@@ -35,6 +36,7 @@ function clearSavedZooms(profile: 'both' | BrowserProfile): void {
 }
 
 export function BrowserHistorySetting() {
+  const browserHistoryApi = usePlaceApi(createBrowserHistoryApi);
   const queryClient = useQueryClient();
   const [range, setRange] = useState<BrowserHistoryRange>('hour');
   const [profile, setProfile] = useState<'both' | BrowserProfile>('both');

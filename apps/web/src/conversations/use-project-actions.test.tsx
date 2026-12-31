@@ -4,9 +4,13 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Project } from '@spark-outpost/contracts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { projectKeys, createProjectsApi } from '../api/projects.ts';
 import { useProjectActions } from './use-project-actions.ts';
 import type { Toaster } from './use-toast.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const projectsApi = apiFor(LOCAL_CONNECTION, createProjectsApi);
 
 afterEach(() => {
   cleanup();

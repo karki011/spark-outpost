@@ -3,7 +3,7 @@ import { withTransaction, type Db, type Queryable } from './db.ts';
 import { turnCommands } from '../workflow/chat-commands.ts';
 import { PAUSED_BY_STOP } from './queue-pause.ts';
 import { chatSparkPaused } from './spark-pause.ts';
-import { runBackgroundWait, runWaitingOn } from './subagents.ts';
+import { runWaitingOn } from './subagents.ts';
 
 export const TYPED_BY_USER = `q.origin IS NULL
   AND q.spark_rule_card_id IS NULL AND q.continue_run_id IS NULL`;
@@ -50,12 +50,16 @@ export function threadWordsToHand(
   return handed;
 }
 
-export const OWN_THREAD_WORD = `a.kind IN ('report', 'reply') AND a.delivered_as IS NULL
+const FROM_OWN_THREAD = `a.delivered_as IS NULL
   AND a.settled_at IS NULL AND a.to_conversation_id = q.conversation_id
   AND EXISTS (
     SELECT 1 FROM threads s
     WHERE s.conversation_id = a.from_conversation_id
       AND s.parent_conversation_id = q.conversation_id)`;
+
+export const OWN_THREAD_REPORT_OR_REPLY = `a.kind IN ('report', 'reply') AND ${FROM_OWN_THREAD}`;
+
+export const OWN_THREAD_WORD = `a.kind IN ('report', 'reply', 'message') AND ${FROM_OWN_THREAD}`;
 
 async function ownThreadWords(
   db: Queryable,
@@ -88,10 +92,6 @@ async function ownThreadWords(
   );
 }
 
-async function parkedOnBackgroundWork(db: Queryable, runId: string): Promise<boolean> {
-  return (await runBackgroundWait(db, runId)) !== null;
-}
-
 export async function handQueueToWaitingTurn(
   db: Db,
   conversationId: string,
@@ -99,10 +99,8 @@ export async function handQueueToWaitingTurn(
   skip: readonly string[],
 ): Promise<string[]> {
   const typed = await typedBeforeCommand(db, conversationId, skip);
-  if (typed.length === 0 && (await ownThreadWords(db, conversationId, skip)).length === 0) {
-    return [];
-  }
-  if ((await runWaitingOn(db, runId)) === 0) return [];
+  const typedGoes = typed.length > 0 && (await runWaitingOn(db, runId)) > 0;
+  if (!typedGoes && (await ownThreadWords(db, conversationId, skip)).length === 0) return [];
   return withTransaction(db, async (client) => {
     const chat = await client.query<{ archived: boolean }>(
       'SELECT archived_at IS NOT NULL AS archived FROM conversations WHERE id = $1 FOR UPDATE',
@@ -116,15 +114,11 @@ export async function handQueueToWaitingTurn(
       [runId],
     );
     if (live.rowCount !== 1) return [];
-    if ((await runWaitingOn(client, runId)) === 0) return [];
     const typedNow = await typedBeforeCommand(client, conversationId, skip, 'FOR UPDATE OF q');
-    const takesThreadWords =
-      typedNow.length === 0 &&
-      live.rows[0]?.status === 'running' &&
-      (await parkedOnBackgroundWork(client, runId));
-    const ids = takesThreadWords
-      ? await ownThreadWords(client, conversationId, skip, 'FOR UPDATE OF q')
-      : typedNow;
+    const ids = await handedNow(client, conversationId, runId, skip, {
+      typed: typedNow,
+      running: live.rows[0]?.status === 'running',
+    });
     const { rows } = await client.query<{ id: string }>(
       `WITH moved AS (
          DELETE FROM chat_queue q
@@ -141,4 +135,15 @@ export async function handQueueToWaitingTurn(
     );
     return rows.map((row) => row.id);
   });
+}
+
+async function handedNow(
+  client: Queryable,
+  conversationId: string,
+  runId: string,
+  skip: readonly string[],
+  now: { typed: readonly string[]; running: boolean },
+): Promise<readonly string[]> {
+  if (now.typed.length > 0 && (await runWaitingOn(client, runId)) > 0) return now.typed;
+  return now.running ? ownThreadWords(client, conversationId, skip, 'FOR UPDATE OF q') : [];
 }

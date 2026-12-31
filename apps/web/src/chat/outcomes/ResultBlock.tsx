@@ -11,7 +11,8 @@ import {
   saidNote,
   type CheckpointApproval,
 } from '../checkpoints/checkpoint-model.ts';
-import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { createPrFollowUpApi, prWatchesQueryFor } from '../pull-request/pr-follow-up-api.ts';
 import { RowIcon } from '../rows/RowIcon.tsx';
 import { BringChanges } from './BringChanges.tsx';
 import type { KeepCardHost } from './feedback-host.ts';
@@ -35,7 +36,7 @@ interface ResultBlockProps {
 
 function PullReferences({ conversationId }: { conversationId: string }) {
   const watches = useQuery({
-    ...prWatchesQuery(conversationId),
+    ...prWatchesQueryFor(usePlaceApi(createPrFollowUpApi), conversationId),
     select: (list) => pullReferences(list.watches),
     notifyOnChangeProps: ['data'],
   });

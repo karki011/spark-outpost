@@ -3,7 +3,7 @@ import './chat-files.css';
 import { useState } from 'react';
 import { chatFileContentPath, type ChatFile } from '@spark-outpost/contracts';
 import { formatBytes } from '../../api/attachments.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { DownloadIcon } from '../../ui/icons.tsx';
 import { FileIcon } from '../attachments/attachment-icons.tsx';
 import { ImageLightbox } from '../attachments/ImageLightbox.tsx';
@@ -65,7 +65,7 @@ function FileText({ file }: { file: ChatFile }) {
 
 export function ChatFiles({ files }: { files: readonly ChatFile[] }) {
   const [viewing, setViewing] = useState<number | null>(null);
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   if (files.length === 0) return null;
   if (remote) {
     return (

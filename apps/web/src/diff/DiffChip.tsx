@@ -6,7 +6,8 @@ import { DIFF_KEYS } from '../ui/Keys.tsx';
 import { MAC } from '../ui/shortcuts.ts';
 import { TERMINAL_DOCK_SELECTOR } from '../terminal/dock/terminal-pane.tsx';
 import { useTooltip } from '../ui/Tooltip.tsx';
-import { diffApi, diffKeys } from './diff-api.ts';
+import { createDiffApi, diffKeys } from './diff-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { matchesDiffShortcut } from './diff-shortcut.ts';
 import { usePaneFocused } from '../chat/split/chat-pane.ts';
 
@@ -31,6 +32,7 @@ interface DiffChipProps {
 }
 
 export function DiffChip({ taskId, open, onToggle }: DiffChipProps) {
+  const diffApi = usePlaceApi(createDiffApi);
   const summary = useQuery({
     queryKey: diffKeys.summary(taskId ?? ''),
     queryFn: () => diffApi.summary(taskId ?? ''),

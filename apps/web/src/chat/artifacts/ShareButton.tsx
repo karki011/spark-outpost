@@ -6,9 +6,10 @@ import {
   type ArtifactShareService,
   type SharedPageLink,
 } from '@spark-outpost/contracts';
-import { ApiError, request } from '../../api/client.ts';
+import { ApiError } from '../../api/client.ts';
 import { currentShareTheme } from './share-theme.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { usePlaceConnection } from '../../places/PlaceScope.tsx';
 import { useTooltip } from '../../ui/Tooltip.tsx';
 import { CheckIcon, ExternalLinkIcon } from '../../ui/icons.tsx';
 import { openCloudflareCard } from '../../cloudflare/cloudflare-open.ts';
@@ -55,7 +56,8 @@ function failureText(error: unknown): string {
 
 export function ShareButton<T extends SharedPageLink>(props: ShareButtonProps<T>) {
   const { path, queryKey, shareSchema, offered, disabledReason = null } = props;
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
+  const { request } = usePlaceConnection();
   const client = useQueryClient();
   const reasonId = useId();
   const tip = useTooltip(disabledReason ?? '');

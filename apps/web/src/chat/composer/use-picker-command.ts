@@ -5,7 +5,7 @@ import type {
   ProviderCapabilities,
   UpdateChatSettingsRequest,
 } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { selectableEfforts, shortLabel } from './model-options.ts';
 import type { PickerSection } from './PickerNav.tsx';
 
@@ -15,6 +15,7 @@ export interface PickerRequest {
 }
 
 export function useChatSettingsUpdate(conversationId: string) {
+  const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (change: UpdateChatSettingsRequest) =>

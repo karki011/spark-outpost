@@ -1,7 +1,8 @@
 import { remoteCardPlace, type Approval } from '@spark-outpost/contracts';
-import { phoneApi } from '../../phone/phone-api.ts';
+import { createPhoneApi } from '../../phone/phone-api.ts';
 import { getAssertion } from '../../phone/passkey-browser.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export const STEP_UP_CANCELLED = 'Your passkey was not used, so nothing was answered.';
 export const STEP_UP_LINE = 'Answering here asks for your passkey first.';
@@ -12,7 +13,9 @@ export interface CardPlace {
   confirm: () => Promise<void>;
 }
 
-async function confirmWithPasskey(approvalId: string): Promise<void> {
+type PhoneApi = ReturnType<typeof createPhoneApi>;
+
+async function confirmWithPasskey(phoneApi: PhoneApi, approvalId: string): Promise<void> {
   const options = await phoneApi.stepUpOptions(approvalId);
   const assertion = await getAssertion(options).catch(() => null);
   if (!assertion) throw new Error(STEP_UP_CANCELLED);
@@ -22,7 +25,8 @@ async function confirmWithPasskey(approvalId: string): Promise<void> {
 const ANSWER_HERE: CardPlace = { onMac: null, stepUp: false, confirm: async () => undefined };
 
 export function useCardPlace(approval: Pick<Approval, 'id' | 'payload'>): CardPlace {
-  const { remote, session } = useRemoteClient();
+  const { remote, session } = usePaneRemote();
+  const phoneApi = usePlaceApi(createPhoneApi);
   if (!remote || !session) return ANSWER_HERE;
   const place = remoteCardPlace(approval.payload, {
     switches: session.switches,
@@ -31,5 +35,5 @@ export function useCardPlace(approval: Pick<Approval, 'id' | 'payload'>): CardPl
   });
   if (place.place === 'mac') return { ...ANSWER_HERE, onMac: place.reason };
   if (place.place === 'here') return ANSWER_HERE;
-  return { onMac: null, stepUp: true, confirm: () => confirmWithPasskey(approval.id) };
+  return { onMac: null, stepUp: true, confirm: () => confirmWithPasskey(phoneApi, approval.id) };
 }

@@ -8,21 +8,25 @@ import { RUN, watch } from './watch-fixture.ts';
 const api = vi.hoisted(() => ({ watches: [] as PrWatch[], followUp: false }));
 vi.mock('./pr-follow-up-api.ts', () => ({
   prFollowUpApi: {},
+  createPrFollowUpApi: () => ({}),
   prWatchesKey: (conversationId: string) => ['conversation', conversationId, 'pull-requests'],
-  prWatchesQuery: (conversationId: string) => ({
+  prWatchesQueryFor: (_api: unknown, conversationId: string) => ({
     queryKey: ['conversation', conversationId, 'pull-requests'],
     queryFn: async () => ({ watches: api.watches }),
   }),
 }));
 vi.mock('../../api/setup.ts', () => ({
   setupKey: ['setup'],
-  setupApi: {
+  createSetupApi: () => ({
     get: async () => ({ profile: { prFollowUp: api.followUp, prFollowUpAsk: false } }),
-  },
+  }),
 }));
 vi.mock('../../phone/use-remote-client.ts', () => ({
   phoneSwitchOff: () => 'Switched off on the Mac.',
   useRemoteClient: () => ({ remote: false, allows: () => true }),
+}));
+vi.mock('../../phone/use-pane-remote.ts', () => ({
+  usePaneRemote: () => ({ remote: false, allows: () => true }),
 }));
 const { OpenedPullRequests } = await import('./OpenedPullRequests.tsx');
 

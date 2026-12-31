@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import type { CloudflareReach } from '@spark-outpost/contracts';
 import { CheckIcon, WarnIcon } from '../ui/icons.tsx';
-import { cloudflareApi, cloudflareKeys } from './cloudflare-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createCloudflareApi, cloudflareKeys } from './cloudflare-api.ts';
 
 const POLL_MS = 5000;
 
@@ -15,6 +16,7 @@ export const TUNNEL_KEPT =
   'Spark runs the tunnel while it is open. Turn off stops it and deletes its key from this computer; the tunnel, DNS record and sign-in page stay in your Cloudflare account.';
 
 export function CloudflareTunnelLine({ hostname }: { hostname: string }) {
+  const cloudflareApi = usePlaceApi(createCloudflareApi);
   const reach = useQuery({
     queryKey: cloudflareKeys.reach,
     queryFn: cloudflareApi.reach,

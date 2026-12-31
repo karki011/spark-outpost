@@ -10,7 +10,7 @@ import {
   type HostedSparkSignOut,
   type NewRunOptions,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 export const hostedSparkKeys = {
   all: ['hosted-sparks'] as const,
@@ -21,20 +21,23 @@ export const hostedSparkKeys = {
 const spark = (id: string) => `/hosted-sparks/${encodeURIComponent(id)}`;
 const post = (body: unknown = {}): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
 
-export const hostedSparksApi = {
-  list: (): Promise<HostedSparkList> => request(hostedSparkListSchema, '/hosted-sparks'),
-  add: (address: string): Promise<HostedSpark> =>
-    request(hostedSparkSchema, '/hosted-sparks', post({ address })),
-  signIn: (id: string): Promise<GoogleSignInFlow> =>
-    request(googleSignInFlowSchema, `${spark(id)}/sign-in`, post()),
-  cancelSignIn: (id: string): Promise<GoogleSignInFlow> =>
-    request(googleSignInFlowSchema, `${spark(id)}/sign-in`, { method: 'DELETE' }),
-  check: (id: string): Promise<HostedSpark> =>
-    request(hostedSparkSchema, `${spark(id)}/check`, post()),
-  options: (id: string): Promise<NewRunOptions> =>
-    request(newRunOptionsSchema, `${spark(id)}/options`),
-  signOut: (id: string): Promise<HostedSparkSignOut> =>
-    request(hostedSparkSignOutSchema, `${spark(id)}/sign-out`, post()),
-  remove: (id: string): Promise<HostedSparkSignOut> =>
-    request(hostedSparkSignOutSchema, spark(id), { method: 'DELETE' }),
-};
+export function createHostedSparksApi(connection: PlaceConnection) {
+  const { request } = connection;
+  return {
+    list: (): Promise<HostedSparkList> => request(hostedSparkListSchema, '/hosted-sparks'),
+    add: (address: string): Promise<HostedSpark> =>
+      request(hostedSparkSchema, '/hosted-sparks', post({ address })),
+    signIn: (id: string): Promise<GoogleSignInFlow> =>
+      request(googleSignInFlowSchema, `${spark(id)}/sign-in`, post()),
+    cancelSignIn: (id: string): Promise<GoogleSignInFlow> =>
+      request(googleSignInFlowSchema, `${spark(id)}/sign-in`, { method: 'DELETE' }),
+    check: (id: string): Promise<HostedSpark> =>
+      request(hostedSparkSchema, `${spark(id)}/check`, post()),
+    options: (id: string): Promise<NewRunOptions> =>
+      request(newRunOptionsSchema, `${spark(id)}/options`),
+    signOut: (id: string): Promise<HostedSparkSignOut> =>
+      request(hostedSparkSignOutSchema, `${spark(id)}/sign-out`, post()),
+    remove: (id: string): Promise<HostedSparkSignOut> =>
+      request(hostedSparkSignOutSchema, spark(id), { method: 'DELETE' }),
+  };
+}

@@ -6,14 +6,14 @@ import type { ConversationDetail, Run, ThreadReport, WorkflowRun } from '@spark-
 import { describe, expect, it } from 'vitest';
 import { runAgent } from '../../crew/crew-projection.ts';
 import { member, orchestration } from '../../crew/test-orchestration.ts';
-import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
+import { workflowRunKeys } from '../../crew-flows/runs-api.ts';
 import { AutomatedTurn } from '../automated/AutomatedTurn.tsx';
 import { RoundGroups } from '../automated/RoundGroups.tsx';
 import { AgentBlock } from '../crew/AgentBlock.tsx';
 import { CrewTurn } from '../crew/CrewTurn.tsx';
 import { crewTurn } from '../crew/stored-turn-fixture.ts';
 import { Markdown } from '../markdown/Markdown.tsx';
-import { prWatchesQuery } from '../pull-request/pr-follow-up-api.ts';
+import { prWatchesKey } from '../pull-request/pr-follow-up-api.ts';
 import { QuietTicks } from '../quiet-ticks/QuietTicks.tsx';
 import { TurnRows } from '../rows/TurnRows.tsx';
 import { turnRowParts } from '../rows/turn-rows.ts';
@@ -27,8 +27,8 @@ function withQueries(children: ReactNode, watches: readonly unknown[] = []) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  client.setQueryData<unknown>(prWatchesQuery(CHAT).queryKey, { watches });
-  client.setQueryData<unknown>(workflowRunOfTurnQuery('r1').queryKey, WORKFLOW_RUN);
+  client.setQueryData<unknown>(prWatchesKey(CHAT), { watches });
+  client.setQueryData<unknown>(workflowRunKeys.ofTurn('r1'), WORKFLOW_RUN);
   return (
     <QueryClientProvider client={client}>
       <Chat>{children}</Chat>

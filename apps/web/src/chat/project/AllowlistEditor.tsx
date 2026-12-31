@@ -2,12 +2,14 @@ import './allowlist.css';
 import { useId, useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { projectKeys } from '../../api/projects.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { ChevronIcon, XIcon } from '../../ui/icons.tsx';
 
 export function AllowlistEditor({ project }: { project: Project }) {
   const queryClient = useQueryClient();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const listId = useId();

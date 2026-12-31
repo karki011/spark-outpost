@@ -11,10 +11,15 @@ import {
   type CloudflareSetup,
   type RemoteSession,
 } from '@spark-outpost/contracts';
-import { phoneApi } from '../phone/phone-api.ts';
+import { createPhoneApi } from '../phone/phone-api.ts';
 import { DocsReachable } from '../ui/DocLink.tsx';
 import { CloudflareCard } from './CloudflareCard.tsx';
-import { cloudflareApi } from './cloudflare-api.ts';
+import { createCloudflareApi } from './cloudflare-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
+const cloudflareApi = apiFor(LOCAL_CONNECTION, createCloudflareApi);
 
 const UPLOAD_KEY = 'k'.repeat(40);
 

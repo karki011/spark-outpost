@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { secondsLeft, type CheckpointApproval } from './checkpoint-model.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export interface Countdown {
   optionId: string;
@@ -13,6 +14,7 @@ export function useAutoContinue(approval: CheckpointApproval): {
   countdown: Countdown | null;
   hold: () => void;
 } {
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const [held, setHeld] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const option = approval.payload.checkpoint.autoOption;
@@ -28,7 +30,7 @@ export function useAutoContinue(approval: CheckpointApproval): {
     if (!at) return;
     setHeld(true);
     void approvalsApi.hold(approval.id).catch(() => undefined);
-  }, [at, approval.id]);
+  }, [at, approval.id, approvalsApi]);
 
   const countdown = at && option ? { optionId: option, seconds: secondsLeft(at, now) } : null;
   return { countdown, hold };

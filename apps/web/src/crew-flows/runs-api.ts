@@ -6,7 +6,7 @@ import {
   type WorkflowRunLog,
   type WorkflowRunLogQuery,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 const runListSchema = z.object({ runs: z.array(workflowRunSchema) });
 
@@ -25,15 +25,17 @@ function logAddress(query: WorkflowRunLogQuery): string {
   return params.size > 0 ? `/workflow-runs?${params.toString()}` : '/workflow-runs';
 }
 
-export const workflowRunsApi = {
-  log: (query: WorkflowRunLogQuery): Promise<WorkflowRunLog> =>
-    request(workflowRunLogSchema, logAddress(query)),
-  list: async (workflowId: string): Promise<WorkflowRun[]> =>
-    (await request(runListSchema, `/workflows/${workflowId}/runs`)).runs,
-  ofTurn: (turnRunId: string): Promise<WorkflowRun> =>
-    request(workflowRunSchema, `/workflow-runs/of-turn/${turnRunId}`),
-  get: (runId: string): Promise<WorkflowRun> =>
-    request(workflowRunSchema, `/workflow-runs/${runId}`),
-  stop: (runId: string): Promise<WorkflowRun> =>
-    request(workflowRunSchema, `/workflow-runs/${runId}/stop`, { method: 'POST' }),
-};
+export function createWorkflowRunsApi({ request }: PlaceConnection) {
+  return {
+    log: (query: WorkflowRunLogQuery): Promise<WorkflowRunLog> =>
+      request(workflowRunLogSchema, logAddress(query)),
+    list: async (workflowId: string): Promise<WorkflowRun[]> =>
+      (await request(runListSchema, `/workflows/${workflowId}/runs`)).runs,
+    ofTurn: (turnRunId: string): Promise<WorkflowRun> =>
+      request(workflowRunSchema, `/workflow-runs/of-turn/${turnRunId}`),
+    get: (runId: string): Promise<WorkflowRun> =>
+      request(workflowRunSchema, `/workflow-runs/${runId}`),
+    stop: (runId: string): Promise<WorkflowRun> =>
+      request(workflowRunSchema, `/workflow-runs/${runId}/stop`, { method: 'POST' }),
+  };
+}

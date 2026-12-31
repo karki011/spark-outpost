@@ -4,8 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConversationSummary, SetupState } from '@spark-outpost/contracts';
 import { AnalyticsSkeleton } from '../analytics/AnalyticsSkeleton.tsx';
 import { retainProjectMenuRequest } from '../chat/project/project-menu-request.ts';
-import { api, newDraftId, queryKeys } from '../api/client.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { newDraftId, queryKeys, useApi } from '../api/client.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ChatPanes } from '../chat/split/ChatPanes.tsx';
 import { CloudChatView } from '../cloud-chats/CloudChatView.tsx';
 import { closeCloudChat, useOpenCloudChatId } from '../cloud-chats/cloud-selection.ts';
@@ -46,14 +47,12 @@ import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { TicketsViewSkeleton } from '../tickets/TicketsViewSkeleton.tsx';
 import { unseenNotices } from '../tickets/ticket-model.ts';
 import { attentionCount } from '../tickets/ticket-optimistic.ts';
-import { ticketKeys } from '../tickets/tickets-api.ts';
 import { useTicketInbox } from '../tickets/use-ticket-inbox.ts';
 import { useReadyListRequests } from '../reviews/ready-request.ts';
 import {
   forgetGithubSettingsRequest,
   useGithubPageOpener,
 } from '../reviews/github-settings-request.ts';
-import { useTicketRequests } from '../tickets/ticket-request.ts';
 import { FullDiskAccessPrompt } from '../settings/FullDiskAccessPrompt.tsx';
 import { BackOnlineToast } from './connection/BackOnlineToast.tsx';
 import { markConnectionRestored, useConnection } from './connection/connection-store.ts';
@@ -98,13 +97,16 @@ import { focusCardFromNotification } from '../chat/status/focus-pending.ts';
 import { useNotificationChats } from '../phone/use-notification-chats.ts';
 import { useRemoteClient } from '../phone/use-remote-client.ts';
 import { useChatRetention } from './chat-retention.ts';
+import { useTicketFocus } from './use-ticket-focus.ts';
 import { startIdleMotion } from './idle-motion.ts';
 import { useDesktopSettingsOpener } from './use-desktop-settings-opener.ts';
+import { usePhoneBack } from './use-phone-back.ts';
 import '../ui/controls.css';
 import { openTodayEvent } from '../calendar/today-request.ts';
 import { useLinksToView } from '../browser-view/view-store.ts';
 
 function ChatShell({ entering }: { entering: boolean }) {
+  const api = useApi();
   const queryClient = useQueryClient();
   const live = useAppEvents();
   const connection = useConnection();
@@ -136,16 +138,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     setHomeDraftId(next);
   }, []);
   const [pull, setPull] = useState<{ id: string; mine: boolean } | null>(null);
-  const [ticketFocus, setTicketFocus] = useState<string | null>(null);
-  const openTicket = useCallback(
-    (itemId: string) => {
-      void queryClient.invalidateQueries({ queryKey: ticketKeys.all });
-      setTicketFocus(itemId);
-      setView('tickets');
-    },
-    [setView, queryClient],
-  );
-  useTicketRequests(openTicket);
+  const [ticketFocus, setTicketFocus] = useTicketFocus(setView);
   const openReadyList = useCallback(() => setView('github'), [setView]);
   useReadyListRequests(openReadyList);
   useGithubPageOpener(openReadyList);
@@ -247,6 +240,7 @@ function ChatShell({ entering }: { entering: boolean }) {
     shownIds,
   });
   useEffect(() => retainProjectMenuRequest(onScreenIds), [onScreenIds]);
+  usePhoneBack(layout, view === 'chats' && shownIds.length > 0, settings !== null, setSettings);
   const focusedChatId = split.focus === 'secondary' ? besideId : activeId;
   useChatRetention(focusedChatId);
   const [worldChat, setWorldChat] = useState<string | null>(null);
@@ -304,25 +298,25 @@ function ChatShell({ entering }: { entering: boolean }) {
                 allThreads={view === 'threads'}
                 onAllThreads={(open) => onNavigate(open ? 'threads' : 'chats')}
               />
+              {layout.available && <SidebarEdges />}
+              {!chatsShown && <ViewToolbar chats={chats} id={cloudChatId ?? focusedChatId} />}
+              <div className="chat-surface" hidden={view !== 'chats'}>
+                <FreezeWhileHidden hidden={!chatsShown}>
+                  {cloudChatId ? (
+                    <CloudChatView key={cloudChatId} id={cloudChatId} />
+                  ) : activeId ? (
+                    <ChatPanes
+                      suspended={view === 'threads'}
+                      primary={activeId}
+                      control={split}
+                      onOpenChat={openChat}
+                    />
+                  ) : (
+                    <main className="main" aria-busy="true" />
+                  )}
+                </FreezeWhileHidden>
+              </div>
             </OnScreenChat.Provider>
-            {layout.available && <SidebarEdges />}
-            {!chatsShown && <ViewToolbar chats={chats} id={cloudChatId ?? focusedChatId} />}
-            <div className="chat-surface" hidden={view !== 'chats'}>
-              <FreezeWhileHidden hidden={!chatsShown}>
-                {cloudChatId ? (
-                  <CloudChatView key={cloudChatId} id={cloudChatId} />
-                ) : activeId ? (
-                  <ChatPanes
-                    suspended={view === 'threads'}
-                    primary={activeId}
-                    control={split}
-                    onOpenChat={openChat}
-                  />
-                ) : (
-                  <main className="main" aria-busy="true" />
-                )}
-              </FreezeWhileHidden>
-            </div>
             {view === 'threads' && (
               <Suspense fallback={<PageWait label="Lookout" />}>
                 <AllThreadsView onOpenChat={openChat} onWorldChat={setWorldChat} />
@@ -448,6 +442,7 @@ function ChatShell({ entering }: { entering: boolean }) {
 }
 
 export function App() {
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get, retry: false });
   const queryClient = useQueryClient();
   const connection = useConnection();

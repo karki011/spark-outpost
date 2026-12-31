@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { api } from '../../api/client.ts';
+import { useApi } from '../../api/client.ts';
 import { hostWords } from '../../desktop/host-words.ts';
 import { wakeHelp } from './connection-copy.ts';
 import { markConnectionRestored } from './connection-store.ts';
@@ -17,6 +17,7 @@ function remoteNote(failedAttempts: number): string {
 }
 
 export function ReconnectBanner() {
+  const api = useApi();
   const remote = rememberedRemoteClient();
   const queryClient = useQueryClient();
   const anchor = usePanelAnchor();

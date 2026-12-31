@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { AdvisorConnection, AdvisorSetup, ProviderSetup } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { TerminalPanel } from '../terminal/TerminalPanel.tsx';
 import { KeyIcon, TerminalIcon } from '../ui/icons.tsx';
 import { relativeTime } from '../ui/relative-time.ts';
@@ -159,7 +159,7 @@ export function ConnectSection({
   compact: boolean;
 }) {
   const editing = !setup.connection || connect.changing;
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const terminal =
     editing &&
     connect.terminalOpen &&

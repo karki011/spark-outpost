@@ -7,12 +7,13 @@ import { CheckIcon, CopyIcon, WarnIcon } from '../ui/icons.tsx';
 import { relativeTime } from '../ui/relative-time.ts';
 import { copyButtonText, useCopyFeedback } from '../ui/use-copy-feedback.ts';
 import { CUSTOM_ON_NOTE, PAIR_AGAIN_NOTE, TURN_OFF } from './custom-domain.ts';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { onNote, statusCopy, statusHeadline } from './phone-copy.ts';
 import { QrCode } from './QrCode.tsx';
 import { groupCount, shownGroups } from './switch-groups.ts';
 import { hostWords } from '../desktop/host-words.ts';
-import { remoteSparkKeys, remoteSparksApi } from '../remote-sparks/remote-sparks-api.ts';
+import { createRemoteSparksApi, remoteSparkKeys } from '../remote-sparks/remote-sparks-api.ts';
 import { OTHER_SPARKS_TITLE } from '../remote-sparks/remote-sparks-copy.ts';
 
 interface PhoneRailProps {
@@ -80,6 +81,7 @@ function Address({ address, connected }: { address: string; connected: boolean }
 
 export function DisconnectAll() {
   const queryClient = useQueryClient();
+  const phoneApi = usePlaceApi(createPhoneApi);
   const disconnect = useMutation({
     mutationFn: phoneApi.disconnectAll,
     onSuccess: (next) => {
@@ -125,6 +127,7 @@ export function PhoneRail({
   const online = active.filter((device) => device.connected).length;
   const on = state.status === 'on' || (state.status === 'error' && wanted);
   const note = state.status === 'on' ? onNote() : statusCopy(state).step;
+  const remoteSparksApi = usePlaceApi(createRemoteSparksApi);
   const sparks = useQuery({ queryKey: remoteSparkKeys.all, queryFn: remoteSparksApi.list });
   const saved = sparks.data?.available ? sparks.data.sparks.length : 0;
   const risky = shownGroups().find((group) => group.id === 'high-risk');

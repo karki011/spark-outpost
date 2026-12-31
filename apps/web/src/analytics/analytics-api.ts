@@ -10,7 +10,7 @@ import {
   type AnalyticsSpend,
   type ChatSuggestionsState,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import type { PlaceConnection } from '../places/place.ts';
 import { viewerTimeZone } from '../home/home-api.ts';
 
 export interface RangeChoice {
@@ -47,33 +47,37 @@ function query(choice: RangeChoice): string {
   return params.toString();
 }
 
-export const analyticsApi = {
-  memoryImpact: (choice: RangeChoice, filters: ImpactFilters, signal: AbortSignal) => {
-    const params = new URLSearchParams(query(choice));
-    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
-    return request(memoryImpactSchema, `/analytics/memory-impact?${params}`, { signal });
-  },
-  overview: (choice: RangeChoice): Promise<AnalyticsOverview> =>
-    request(analyticsOverviewSchema, `/analytics/overview?${query(choice)}`),
-  spend: (choice: RangeChoice): Promise<AnalyticsSpend> =>
-    request(analyticsSpendSchema, `/analytics/spend?${query(choice)}`),
-  insights: (choice: RangeChoice): Promise<AnalyticsInsights> =>
-    request(analyticsInsightsSchema, `/analytics/insights?${query(choice)}`),
-};
+export function createAnalyticsApi({ request }: PlaceConnection) {
+  return {
+    memoryImpact: (choice: RangeChoice, filters: ImpactFilters, signal: AbortSignal) => {
+      const params = new URLSearchParams(query(choice));
+      for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+      return request(memoryImpactSchema, `/analytics/memory-impact?${params}`, { signal });
+    },
+    overview: (choice: RangeChoice): Promise<AnalyticsOverview> =>
+      request(analyticsOverviewSchema, `/analytics/overview?${query(choice)}`),
+    spend: (choice: RangeChoice): Promise<AnalyticsSpend> =>
+      request(analyticsSpendSchema, `/analytics/spend?${query(choice)}`),
+    insights: (choice: RangeChoice): Promise<AnalyticsInsights> =>
+      request(analyticsInsightsSchema, `/analytics/insights?${query(choice)}`),
+  };
+}
 
 export const suggestionsKey = ['analytics', 'suggestions'] as const;
 
-const post = (path: string, body: unknown = {}, method = 'POST'): Promise<ChatSuggestionsState> =>
-  request(chatSuggestionsStateSchema, `/analytics/suggestions${path}`, {
-    method,
-    body: JSON.stringify(body),
-  });
+export function createSuggestionsApi({ request }: PlaceConnection) {
+  const post = (path: string, body: unknown = {}, method = 'POST'): Promise<ChatSuggestionsState> =>
+    request(chatSuggestionsStateSchema, `/analytics/suggestions${path}`, {
+      method,
+      body: JSON.stringify(body),
+    });
 
-export const suggestionsApi = {
-  state: (): Promise<ChatSuggestionsState> =>
-    request(chatSuggestionsStateSchema, '/analytics/suggestions'),
-  setEnabled: (enabled: boolean) => post('/setting', { enabled }, 'PUT'),
-  refresh: () => post('/refresh'),
-  done: (id: string) => post(`/${encodeURIComponent(id)}/done`),
-  dismiss: (id: string) => post(`/${encodeURIComponent(id)}/dismiss`),
-};
+  return {
+    state: (): Promise<ChatSuggestionsState> =>
+      request(chatSuggestionsStateSchema, '/analytics/suggestions'),
+    setEnabled: (enabled: boolean) => post('/setting', { enabled }, 'PUT'),
+    refresh: () => post('/refresh'),
+    done: (id: string) => post(`/${encodeURIComponent(id)}/done`),
+    dismiss: (id: string) => post(`/${encodeURIComponent(id)}/dismiss`),
+  };
+}

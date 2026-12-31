@@ -4,13 +4,17 @@ import type { PendingPairing } from '@spark-outpost/contracts';
 import { usePanelAnchor } from '../app/connection/use-panel-anchor.ts';
 import { usePageHidden } from '../ui/use-page-hidden.ts';
 import { requestRemoteTab, useDevicesTabShown } from './devices-tab.ts';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import {
   PAIRING_PROMPT_LABEL,
   PAIRING_PROMPT_OPEN,
   pairingPromptPollMs,
 } from './pairing-prompt.ts';
 import { useRemoteClient } from './use-remote-client.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 interface AnswerRequest {
   request: PendingPairing;

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { scheduleApi, scheduleKeys } from '../crew-flows/schedule-api.ts';
-import { triggerKeys, triggersApi } from '../crew-flows/triggers-api.ts';
+import { createScheduleApi, scheduleKeys } from '../crew-flows/schedule-api.ts';
+import { createTriggersApi, triggerKeys } from '../crew-flows/triggers-api.ts';
 import { saveDraft, saveFailureText } from '../crew-flows/workflow-draft.ts';
-import { workflowKeys, workflowsApi } from '../crew-flows/workflows-api.ts';
+import { createWorkflowsApi, workflowKeys } from '../crew-flows/workflows-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { teammateKeys } from '../teammates/teammates-api.ts';
 import {
   checkBaseline,
@@ -24,6 +25,9 @@ const reasonOf = (error: unknown) =>
 
 export function useSparkCheck(spark: SparkName) {
   const client = useQueryClient();
+  const workflowsApi = usePlaceApi(createWorkflowsApi);
+  const scheduleApi = usePlaceApi(createScheduleApi);
+  const triggersApi = usePlaceApi(createTriggersApi);
   const [baseline, setBaseline] = useState(() => checkBaseline(new Date()));
   const [hash, setHash] = useState<string | null>(null);
   const [target, setTarget] = useState<SavedWorkflowName | null>(null);

@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import type { ChatMenuExtra } from '../../audit/ChatHeaderMenu.tsx';
 import { CampMoveItems, MOVE_TO_CAMP } from '../../conversations/CampMoveItems.tsx';
 import { anchorFor } from '../../conversations/menu-anchor.ts';
@@ -12,6 +12,7 @@ export function useHeaderCampMove(
   conversationId: string,
   button: RefObject<HTMLButtonElement | null>,
 ) {
+  const api = useApi();
   const detail = useQuery({
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),

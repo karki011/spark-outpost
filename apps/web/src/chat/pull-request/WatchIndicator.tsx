@@ -1,7 +1,8 @@
 import './watch-indicator.css';
 import type { Profile, UpdateProfileRequest } from '@spark-outpost/contracts';
 import { Switch } from '../../ui/Switch.tsx';
-import { phoneSwitchOff, useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { phoneSwitchOff } from '../../phone/use-remote-client.ts';
 import { useProfileSetting } from '../../settings/use-profile-setting.ts';
 import { EyeIcon, EyeOffIcon } from '../../ui/icons.tsx';
 import { useTooltip } from '../../ui/Tooltip.tsx';
@@ -44,7 +45,7 @@ interface OfferSwitchProps {
 
 function OfferSwitch({ label, saved, toUpdate }: OfferSwitchProps) {
   const setting = useProfileSetting(saved, toUpdate);
-  const allowed = useRemoteClient().allows('settings');
+  const allowed = usePaneRemote().allows('settings');
   return (
     <span className="prw-control">
       <Switch

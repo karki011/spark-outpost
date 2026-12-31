@@ -1,6 +1,6 @@
 import { lazy, StrictMode, Suspense, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClientProvider } from '@tanstack/react-query';
 import { ignoreAnimationIterationListeners } from './app/animation-events.ts';
 import { reportCspViolationsInDev } from './app/csp-violations.ts';
 import { markConnectionRestored, reportRequestError } from './app/connection/connection-store.ts';
@@ -16,6 +16,8 @@ import { warmTerminalFont } from './terminal/terminal-font.ts';
 import { followAppearance } from './theme/appearance.ts';
 import { configureHostedQueries, isHostedPage } from './hosted/deployment.ts';
 import { AppMotion } from './ui/transitions.tsx';
+import { LOCAL_CONNECTION } from './places/place-connection.ts';
+import { createPlaceQueries } from './places/place-queries.ts';
 import 'blobatar/motion.css';
 import './brand/blob-motion.css';
 import './app/base.css';
@@ -24,7 +26,7 @@ import './app/idle-motion.css';
 import './ui/mac-targets.css';
 import './ui/touch.css';
 
-const queryClient = new QueryClient({
+const queryClient = createPlaceQueries(LOCAL_CONNECTION, {
   queryCache: new QueryCache({ onError: reportRequestError, onSuccess: markConnectionRestored }),
   mutationCache: new MutationCache({ onError: reportRequestError }),
   defaultOptions: {

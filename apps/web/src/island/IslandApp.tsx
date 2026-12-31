@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@spark-outpost/contracts';
 import { newDraftId } from '../api/client.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useAppEvents } from '../app/live/use-app-events.ts';
 import { islandStatus } from './RestLine.tsx';
 import { useThrottledAnnouncement } from '../companion/use-companion-signals.ts';
@@ -52,7 +53,7 @@ import { useIslandAttention } from './use-island-attention.ts';
 import { islandViewedChat, useIslandViewing } from './use-island-viewing.ts';
 import { PANEL_ANNOUNCEMENTS } from './panel-announcements.ts';
 import { useGreeting, useMoments } from './use-island-moments.ts';
-import { assistantQuery, useAssistantInbox } from './ask-assistant.ts';
+import { useAssistantInbox, useAssistantQuery } from './ask-assistant.ts';
 import { SpeechSeedContext } from '../voice/speech-seed.tsx';
 import { useSpeechIsland } from '../voice/use-speech-island.ts';
 
@@ -69,8 +70,8 @@ export function IslandApp() {
   const concealed = useConcealed();
   const reduced = useReducedMotion();
   const voice = useVoice();
-  const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
-  const assistant = useQuery({ ...assistantQuery, enabled: false });
+  const setup = useQuery({ queryKey: setupKey, queryFn: usePlaceApi(createSetupApi).get });
+  const assistant = useQuery({ ...useAssistantQuery(), enabled: false });
   const hidden = useMemo(() => new Set(assistant.data ? [assistant.data] : []), [assistant.data]);
   const data = useIslandData(hidden, NO_IDS);
   useChatListAttentionReport();

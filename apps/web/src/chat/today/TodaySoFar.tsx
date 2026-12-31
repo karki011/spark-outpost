@@ -3,7 +3,8 @@ import { useId, type CSSProperties } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { TodayChat } from '@spark-outpost/contracts';
 import { ChatGlyph } from '../../brand/ChatGlyph.tsx';
-import { homeApi, homeKeys } from '../../home/home-api.ts';
+import { createHomeApi, homeKeys } from '../../home/home-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { quietToday, type Voice } from '../../spark/voice.ts';
 import { chatGlyphState, chatNote, todayStats } from './today-model.ts';
 
@@ -65,6 +66,7 @@ export function TodaySoFar({
   onOpenChat: (id: string) => void;
 }) {
   const headingId = useId();
+  const homeApi = usePlaceApi(createHomeApi);
   const today = useQuery({ queryKey: homeKeys.today, queryFn: homeApi.today });
   if (today.isError) return null;
   const summary = today.data;

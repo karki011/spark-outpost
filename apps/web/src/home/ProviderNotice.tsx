@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { routeToProvider } from '../providers/provider-route.ts';
 import { requestSettings } from '../settings/settings-request.ts';
 import { relativeTime } from '../ui/relative-time.ts';
 import { WarnIcon } from '../ui/icons.tsx';
-import { homeApi, homeKeys } from './home-api.ts';
+import { createHomeApi, homeKeys } from './home-api.ts';
 import { problemText } from './provider-status.ts';
 
 interface ProviderNoticeProps {
@@ -12,6 +13,8 @@ interface ProviderNoticeProps {
 }
 
 export function ProviderNotice({ onSettings }: ProviderNoticeProps) {
+  const setupApi = usePlaceApi(createSetupApi);
+  const homeApi = usePlaceApi(createHomeApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const health = useQuery({ queryKey: homeKeys.health, queryFn: homeApi.health });
   const issues = health.data?.issues ?? [];

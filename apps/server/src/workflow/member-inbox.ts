@@ -238,7 +238,7 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     const handing: Handing = {
       kept: false,
       receipt: {
-        parkedOnly: messages.every((message) => fromChats.has(message.id)),
+        fromChat: messages.every((message) => fromChats.has(message.id)),
         stored(late) {
           handing.kept = true;
           handing.late = late;
@@ -285,7 +285,8 @@ export function openMemberInbox(inbox: RunInbox, options: InboxOptions): MemberI
     at: ShotAnchor | null,
   ) => {
     const action = answerAction(outcome, 'running', messages.some(isStored));
-    if (action === 'hold') await heldBack(messages);
+    if (action === 'hold')
+      await (asksAmong(messages).length > 0 ? queueForLater : heldBack)(messages);
     else if (action === 'refuse') await refused(messages);
     else if (action !== 'ignore') await records.accepted(messages, at, action === 'accept_overdue');
   };

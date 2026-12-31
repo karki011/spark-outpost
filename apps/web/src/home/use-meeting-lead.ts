@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { spanOf, type CalendarEvent } from '@spark-outpost/contracts';
-import { calendarApi, calendarKeys } from '../calendar/calendar-api.ts';
+import { calendarKeys, createCalendarApi } from '../calendar/calendar-api.ts';
 import { useJoinLeadMs } from '../calendar/use-calendar.ts';
 import type { Upcoming } from '../calendar/use-upcoming.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { leadMeeting } from './meeting-lead.ts';
 
 export const SNOOZE_MS = 60_000;
@@ -20,6 +21,7 @@ export interface MeetingLead {
 
 export function useMeetingLead(day: Upcoming, now: number): MeetingLead {
   const client = useQueryClient();
+  const calendarApi = usePlaceApi(createCalendarApi);
   const leadMs = useJoinLeadMs();
   const [clockNow, setClockNow] = useState(Date.now);
   const mark = useMutation({

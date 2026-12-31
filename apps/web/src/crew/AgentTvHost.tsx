@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { turnAnchor } from '../chat/outline/outline-model.ts';
 import { agentPurpose } from '../chat/subagents/agent-cards.ts';
 import { closeAgentTv, useAgentTv } from './agent-tv-store.ts';
@@ -22,6 +22,7 @@ interface AgentTvHostProps {
 export function AgentTvHost({ activeId, onGoTo }: AgentTvHostProps) {
   const { sourceId } = useAgentTv();
   const queryClient = useQueryClient();
+  const api = useApi();
   const detail = useQuery({
     queryKey: queryKeys.conversation(sourceId ?? ''),
     queryFn: () => api.getConversation(sourceId!),

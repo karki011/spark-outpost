@@ -5,7 +5,8 @@ import {
   type PolishResult,
   type ProviderId,
 } from '@spark-outpost/contracts';
-import { polishApi } from '../../../api/polish.ts';
+import { createPolishApi } from '../../../api/polish.ts';
+import { usePlaceApi } from '../../../places/PlaceScope.tsx';
 import { applyEdit } from '../markdown/apply-edit.ts';
 
 export type PolishState =
@@ -35,6 +36,7 @@ export function usePolish(
   provider: ProviderId | null,
   input: React.RefObject<HTMLTextAreaElement | null>,
 ) {
+  const polishApi = usePlaceApi(createPolishApi);
   const [state, setState] = useState<PolishState>(IDLE);
   const [seenDraft, setSeenDraft] = useState(draft);
   const [again, setAgain] = useState(false);
@@ -95,7 +97,7 @@ export function usePolish(
       .finally(() => {
         if (running.current === controller) running.current = null;
       });
-  }, [canPolish, draft, provider, stop]);
+  }, [canPolish, draft, polishApi, provider, stop]);
 
   const use = useCallback(() => {
     if (state.phase !== 'ready') return;

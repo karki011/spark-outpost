@@ -5,8 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { workflowTriggersSchema, type WorkflowTriggersView } from '@spark-outpost/contracts';
 import { teammateKeys } from '../teammates/teammates-api.ts';
-import { triggersApi } from './triggers-api.ts';
+import { createTriggersApi } from './triggers-api.ts';
 import { useSaveTriggers } from './use-triggers.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const triggersApi = apiFor(LOCAL_CONNECTION, createTriggersApi);
 
 afterEach(() => {
   cleanup();

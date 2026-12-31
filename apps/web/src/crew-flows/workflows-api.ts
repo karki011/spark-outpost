@@ -11,7 +11,7 @@ import {
   type WorkflowSummary,
   type WorkflowUsage,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 const workflowListSchema = z.object({ workflows: z.array(workflowSummarySchema) });
 
@@ -26,16 +26,18 @@ const json = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-export const workflowsApi = {
-  list: async (): Promise<WorkflowSummary[]> =>
-    (await request(workflowListSchema, '/workflows')).workflows,
-  get: (id: string): Promise<WorkflowFile> => request(workflowFileSchema, `/workflows/${id}`),
-  usage: (id: string): Promise<WorkflowUsage> =>
-    request(workflowUsageSchema, `/workflows/${id}/usage`),
-  save: (input: SaveWorkflow): Promise<WorkflowFile> =>
-    request(workflowFileSchema, `/workflows/${input.workflow.id}`, json('PUT', input)),
-  remove: (id: string): Promise<null> =>
-    request(z.null(), `/workflows/${id}`, { method: 'DELETE' }),
-  startRun: (id: string, input: Partial<StartWorkflowRun> = {}): Promise<WorkflowRun> =>
-    request(workflowRunSchema, `/workflows/${id}/runs`, json('POST', input)),
-};
+export function createWorkflowsApi({ request }: PlaceConnection) {
+  return {
+    list: async (): Promise<WorkflowSummary[]> =>
+      (await request(workflowListSchema, '/workflows')).workflows,
+    get: (id: string): Promise<WorkflowFile> => request(workflowFileSchema, `/workflows/${id}`),
+    usage: (id: string): Promise<WorkflowUsage> =>
+      request(workflowUsageSchema, `/workflows/${id}/usage`),
+    save: (input: SaveWorkflow): Promise<WorkflowFile> =>
+      request(workflowFileSchema, `/workflows/${input.workflow.id}`, json('PUT', input)),
+    remove: (id: string): Promise<null> =>
+      request(z.null(), `/workflows/${id}`, { method: 'DELETE' }),
+    startRun: (id: string, input: Partial<StartWorkflowRun> = {}): Promise<WorkflowRun> =>
+      request(workflowRunSchema, `/workflows/${id}/runs`, json('POST', input)),
+  };
+}

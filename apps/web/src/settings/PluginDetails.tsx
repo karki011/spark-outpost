@@ -1,7 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { PluginScanStatus, UserPlugin } from '@spark-outpost/contracts';
-import { userPluginsApi, userPluginsKey } from '../api/user-plugins.ts';
+import { createUserPluginsApi, userPluginsKey } from '../api/user-plugins.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { usageLine } from '../usage/format.ts';
 import {
   autoRunStatus,
@@ -159,6 +160,7 @@ function SlashCommands({ plugin }: { plugin: UserPlugin }) {
 }
 
 function CheckAgain({ plugin }: { plugin: UserPlugin }) {
+  const userPluginsApi = usePlaceApi(createUserPluginsApi);
   const queryClient = useQueryClient();
   const again = useMutation({
     mutationFn: () => userPluginsApi.review(plugin.key),

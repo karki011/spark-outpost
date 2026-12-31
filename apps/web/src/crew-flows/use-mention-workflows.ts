@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { WorkflowSummary } from '@spark-outpost/contracts';
-import { workflowKeys, workflowsApi } from './workflows-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createWorkflowsApi, workflowKeys } from './workflows-api.ts';
 
 const NONE: WorkflowSummary[] = [];
 
@@ -12,6 +13,7 @@ export interface MentionWorkflows {
 
 export function useMentionWorkflows(): MentionWorkflows {
   const client = useQueryClient();
+  const workflowsApi = usePlaceApi(createWorkflowsApi);
   const workflows = useQuery({
     queryKey: workflowKeys.all,
     queryFn: workflowsApi.list,

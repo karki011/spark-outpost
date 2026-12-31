@@ -21,7 +21,7 @@ Request review reads **Ready for review**. With no result, Spark asks again, twi
 
 It shows as a **Report** card with the status and **View thread**. A [check](thread-checks.md) adds a verdict.
 
-A report is for the parent chat's agent and [never your message](chat-messages.md): it waits while that agent works, seldom while it only [waits on background work](background-tasks.md), and allows no push or pull request.
+A report is for the parent chat's agent and [never your message](chat-messages.md): it joins that agent's running turn, also while it [waits on background work](background-tasks.md), and allows no push or pull request.
 
 A turn it starts messages and stops only its own threads.
 

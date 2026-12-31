@@ -1,5 +1,6 @@
 import type { PrWatch, UpdateProfileRequest } from '@spark-outpost/contracts';
-import { phoneSwitchOff, useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { phoneSwitchOff } from '../../phone/use-remote-client.ts';
 import { useProfileSetting } from '../../settings/use-profile-setting.ts';
 import { XIcon } from '../../ui/icons.tsx';
 import { usePaneId } from '../split/chat-pane.ts';
@@ -16,7 +17,7 @@ interface FollowUpOfferProps {
 
 function FollowUpOffer({ watches, mode, onDismiss }: FollowUpOfferProps) {
   const setting = useProfileSetting(false, turnOn);
-  const allowed = useRemoteClient().allows('settings');
+  const allowed = usePaneRemote().allows('settings');
   const numbers = watches.map((watch) => `#${watch.number}`).join(' ');
   const noteId = usePaneId(`pr-offer-note-${watches[0]!.id}`);
   return (

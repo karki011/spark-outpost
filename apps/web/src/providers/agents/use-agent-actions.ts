@@ -10,7 +10,8 @@ import {
   installedAgentsKey,
   registryAgentsKey,
 } from '../../api/agent-installs.ts';
-import { customAgentsApi, customAgentsKey } from '../../api/custom-agents.ts';
+import { createCustomAgentsApi, customAgentsKey } from '../../api/custom-agents.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import type { AgentDraft } from './AgentCommandForm.tsx';
 
 function messageOf(error: unknown): string | null {
@@ -26,6 +27,7 @@ export type AgentActions = ReturnType<typeof useAgentActions>;
 
 export function useAgentActions(agent: CustomAgent | null, onCreated: (id: string) => void) {
   const queryClient = useQueryClient();
+  const customAgentsApi = usePlaceApi(createCustomAgentsApi);
   const refresh = () => queryClient.invalidateQueries({ queryKey: customAgentsKey, exact: true });
   const keep = (saved: CustomAgent) =>
     queryClient.setQueryData<readonly CustomAgent[]>(customAgentsKey, (list = []) =>

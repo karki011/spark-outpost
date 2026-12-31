@@ -19,6 +19,9 @@ vi.mock('../../terminal/dock/shell-store.ts', () => ({
 vi.mock('../../api/agent-terminals.ts', () => ({
   agentTerminalKeys: { chat: (chatId: string) => ['agent-terminals', 'chat', chatId] },
   agentTerminalsApi: { stop: (chatId: string, id: string) => stopRoute(chatId, id) },
+  createAgentTerminalsApi: () => ({
+    stop: (chatId: string, id: string) => stopRoute(chatId, id),
+  }),
 }));
 
 const { AgentTerminalRow, AgentTerminalsRunning } = await import('./AgentTerminalRow.tsx');

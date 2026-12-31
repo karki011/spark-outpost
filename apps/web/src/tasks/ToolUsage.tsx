@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { formatElapsed } from '../ui/elapsed.ts';
 import { stepsOfRuns, toolUsage, type UsageRow } from './tool-usage.ts';
 
@@ -48,6 +48,7 @@ function UsageList({ title, rows }: { title: string; rows: readonly UsageRow[] }
 }
 
 export function ToolUsage({ conversationId, runIds }: ToolUsageProps) {
+  const api = useApi();
   const detail = useQuery({
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),

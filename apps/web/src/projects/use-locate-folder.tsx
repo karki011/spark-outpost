@@ -2,9 +2,10 @@ import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@spark-outpost/contracts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
 import { FolderDialog } from '../chat/project/FolderDialog.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { defaultFolderPath } from './add-folder.ts';
 
 interface Target {
@@ -34,7 +35,8 @@ export function useLocateFolder(
   onLocated: (project: Project, returnTo: string | null, current: () => boolean) => void,
 ): LocateFolder {
   const queryClient = useQueryClient();
-  const allowed = useRemoteClient().allows('projects');
+  const projectsApi = usePlaceApi(createProjectsApi);
+  const allowed = usePaneRemote().allows('projects');
   const [target, setTarget] = useState<Target | null>(null);
   const attempts = useRef(0);
   const move = useMutation({

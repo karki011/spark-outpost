@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AboutMeView } from '@spark-outpost/contracts';
-import { aboutMeApi, aboutMeKey } from '../../api/about-me.ts';
+import { aboutMeKey, createAboutMeApi } from '../../api/about-me.ts';
 import { aboutMeSuggestedKey } from '../../api/memory-suggested.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export function useAboutMe(enabled = true) {
+  const aboutMeApi = usePlaceApi(createAboutMeApi);
   return useQuery({ queryKey: aboutMeKey, queryFn: aboutMeApi.view, enabled });
 }
 

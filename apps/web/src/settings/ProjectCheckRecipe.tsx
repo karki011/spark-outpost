@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CHECK_RECIPE_MAX, type Project } from '@spark-outpost/contracts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { projectKeys, createProjectsApi } from '../api/projects.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { SettingRow } from './SettingRow.tsx';
 import './project-check-recipe.css';
 
@@ -10,6 +11,7 @@ const HINT =
   'Sent to the agent on every turn in this camp: how to start the app, the checks to run and what proof to show. Never put a password here; add a sign-in in this camp’s briefing (Memory).';
 
 export function ProjectCheckRecipe({ project }: { project: Project }) {
+  const projectsApi = usePlaceApi(createProjectsApi);
   const fieldId = useId();
   const hintId = useId();
   const queryClient = useQueryClient();

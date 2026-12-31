@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { spanOf, type CalendarEvent, type CalendarNow } from '@spark-outpost/contracts';
-import { calendarApi, calendarKeys } from './calendar-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { calendarKeys, createCalendarApi } from './calendar-api.ts';
 
 export type AskedJoins = ReadonlyMap<string, boolean>;
 
@@ -27,6 +28,7 @@ export function withAsked(live: CalendarNow | null, asked: AskedJoins): Calendar
 
 export function useJoinAtStart() {
   const queryClient = useQueryClient();
+  const calendarApi = usePlaceApi(createCalendarApi);
   const [asked, setAsked] = useState<AskedJoins>(NO_ASKED);
   const save = useCallback(
     (event: Pick<CalendarEvent, 'key' | 'end'>, on: boolean) => {
@@ -36,7 +38,7 @@ export function useJoinAtStart() {
         .catch(() => undefined)
         .finally(() => void queryClient.invalidateQueries({ queryKey: calendarKeys.all }));
     },
-    [queryClient],
+    [queryClient, calendarApi],
   );
   return { asked, save };
 }

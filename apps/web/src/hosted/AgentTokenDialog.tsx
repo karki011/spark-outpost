@@ -5,10 +5,11 @@ import {
   type AgentScope,
   type CreateAgentTokenRequest,
 } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { ModalFrame } from '../ui/ModalFrame.tsx';
 import { copyButtonText, useCopyFeedback } from '../ui/use-copy-feedback.ts';
-import { agentTokensApi } from './agent-tokens-api.ts';
+import { createAgentTokensApi } from './agent-tokens-api.ts';
 
 export interface AgentRepository {
   id: string;
@@ -73,6 +74,7 @@ function AgentTokenForm({
   const textId = useId();
   const formId = useId();
   const prNoteId = useId();
+  const agentTokensApi = usePlaceApi(createAgentTokensApi);
   const mounted = useRef(true);
   const [name, setName] = useState('');
   const [picked, setPicked] = useState<string[] | null>(null);

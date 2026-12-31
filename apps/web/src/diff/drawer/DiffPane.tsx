@@ -12,7 +12,8 @@ import { Counts, changeTag, splitPath } from '../../chat/changes/FileChangeList.
 import { RestoreIcon } from '../../ui/icons.tsx';
 import { Segmented } from '../../ui/Segmented.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
-import { diffApi, diffKeys } from '../diff-api.ts';
+import { createDiffApi, diffKeys } from '../diff-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { CodeDiff, type CodeDiffHandle } from './CodeDiff.tsx';
 import { usePhone } from '../../ui/breakpoints.ts';
 import type { DiffMode, SelectLines } from './code-view.ts';
@@ -67,6 +68,7 @@ function DiffBody({ taskId, version, entry, mode, wrap, onAddNote }: DiffBodyPro
   const showing = note === null || (revealed && canReveal);
   const lines = full ? null : DIFF_FIRST_LINES;
   const params = { version, runId: entry.runId, repo: entry.repo, path: entry.path, lines };
+  const diffApi = usePlaceApi(createDiffApi);
   const diff = useQuery({
     queryKey: diffKeys.file(taskId, params),
     queryFn: () => diffApi.file(taskId, params),

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { MemoryInventory, MemoryPreviewChoice } from '@spark-outpost/contracts';
-import { memoryHistoryApi } from '../../api/memory-history.ts';
+import { createMemoryHistoryApi } from '../../api/memory-history.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { countLabel } from '../../ui/count-label.ts';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
@@ -77,6 +78,7 @@ export function PreviewChooser({ initial }: { initial?: MemoryPreviewChoice | un
     initial ?? { range: '30d', includeArchived: false },
   );
   const inventory = useMemoryInventory(choice, true);
+  const memoryHistoryApi = usePlaceApi(createMemoryHistoryApi);
   const start = useHistoryChange(memoryHistoryApi.start);
   const nothing = inventory.data?.coverage.chats === 0;
   return (

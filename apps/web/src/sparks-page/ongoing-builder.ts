@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BuilderChat } from '@spark-outpost/contracts';
-import { builderApi, builderKeys } from './builder-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { builderKeys, createBuilderApi } from './builder-api.ts';
 
 const CLOSED_KEY = 'spark.builderDock.closed';
 
@@ -31,6 +32,7 @@ export function forgetClosedBuilder(): void {
 
 export function useOngoingBuilder(onOngoing: () => void): () => void {
   const client = useQueryClient();
+  const builderApi = usePlaceApi(createBuilderApi);
   const key = builderKeys.current(null, null);
   const current = useQuery({
     queryKey: key,

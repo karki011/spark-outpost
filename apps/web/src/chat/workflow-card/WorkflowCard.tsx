@@ -7,7 +7,9 @@ import {
 } from '@spark-outpost/contracts';
 import { RunState } from '../../crew-flows/RunState.tsx';
 import { NEEDS_YOU } from '../../crew-flows/run-model.ts';
-import { workflowRunOfTurnQuery } from '../../crew-flows/use-workflow-runs.ts';
+import { createWorkflowRunsApi } from '../../crew-flows/runs-api.ts';
+import { workflowRunOfTurnQueryFor } from '../../crew-flows/use-workflow-runs.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { BellIcon, WorkflowIcon, XIcon } from '../../ui/icons.tsx';
 import { DockItem } from '../dock/DockItem.tsx';
 import type { QuotesState } from '../quotes/use-quotes.ts';
@@ -150,8 +152,9 @@ export function WorkflowCard({ detail, quotes }: WorkflowCardProps) {
     quotes.requestFocus();
   };
   const turnIds = focus ? cardTurnIds(detail, focus.dismissed) : [];
+  const workflowRunsApi = usePlaceApi(createWorkflowRunsApi);
   const runs = useQueries({
-    queries: turnIds.map((turnRunId) => workflowRunOfTurnQuery(turnRunId)),
+    queries: turnIds.map((turnRunId) => workflowRunOfTurnQueryFor(workflowRunsApi, turnRunId)),
   });
   const entries = turnIds.flatMap((turnRunId, index): CardEntry[] => {
     const run = runs[index]?.data;

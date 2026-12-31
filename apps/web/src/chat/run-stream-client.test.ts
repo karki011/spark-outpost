@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RunEvent } from '@spark-outpost/contracts';
 import { RunStreamClient } from './run-stream-client.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
 
 const A = '0198c0de-0000-7000-8000-00000000000a';
 const B = '0198c0de-0000-7000-8000-00000000000b';
@@ -48,7 +49,10 @@ beforeEach(() => {
   effects = [];
   vi.useFakeTimers();
   vi.stubGlobal('EventSource', FakeSource);
-  client = new RunStreamClient((chat, event) => effects.push({ chat, event }));
+  client = new RunStreamClient(
+    (chat, event) => effects.push({ chat, event }),
+    LOCAL_CONNECTION.openStream,
+  );
 });
 
 afterEach(() => {

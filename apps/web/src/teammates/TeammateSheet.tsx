@@ -8,6 +8,7 @@ import { queryKeys } from '../api/client.ts';
 import { wrapTabFocus } from '../ui/focus-trap.ts';
 import { HoldToConfirm } from '../ui/HoldToConfirm.tsx';
 import { XIcon } from '../ui/icons.tsx';
+import { usePhoneSheet } from '../ui/phone-sheet/use-phone-sheet.ts';
 import { reveal } from '../ui/transitions.tsx';
 import { TeammateFace } from './TeammateFace.tsx';
 import { TeammateInstructions } from './TeammateInstructions.tsx';
@@ -28,7 +29,8 @@ import {
   type SheetRequest,
 } from './teammate-store.ts';
 import { DeleteUsedIn } from '../sparks-page/SparkUsedIn.tsx';
-import { teammateKeys, teammatesApi } from './teammates-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTeammatesApi, teammateKeys } from './teammates-api.ts';
 
 const FOCUSABLE = 'button:not(:disabled), input, textarea, [tabindex="0"]';
 
@@ -39,6 +41,7 @@ interface TeammateSheetProps {
 
 function useSave(editing: Teammate | null) {
   const client = useQueryClient();
+  const teammatesApi = usePlaceApi(createTeammatesApi);
   return useMutation({
     mutationFn: (draft: TeammateDraft) =>
       editing
@@ -84,6 +87,13 @@ export function TeammateSheet({ request, editing }: TeammateSheetProps) {
     editing ? draftOf(editing) : newDraft(request.kind === 'create' ? request.seed : undefined),
   );
   const [touched, setTouched] = useState(false);
+  const [opened] = useState(draft);
+  const edited = JSON.stringify(opened) !== JSON.stringify(draft);
+  const handle = usePhoneSheet({
+    sheet: panelRef,
+    onDismiss: closeTeammateSheet,
+    locked: edited,
+  });
   const save = useSave(editing);
   useSheetKeys(panelRef);
 
@@ -118,7 +128,7 @@ export function TeammateSheet({ request, editing }: TeammateSheetProps) {
     >
       <motion.div
         ref={panelRef}
-        className="tm-sheet"
+        className="tm-sheet phone-sheet phone-sheet-inset"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -127,7 +137,7 @@ export function TeammateSheet({ request, editing }: TeammateSheetProps) {
         exit={{ opacity: 0, x: 16 }}
         transition={reveal}
       >
-        <header className="tm-sheet-h">
+        <header className="tm-sheet-h phone-sheet-handle" {...handle}>
           <span className="tm-preview" aria-hidden="true">
             <TeammateFace face={shownFace(draft)} size={52} state="done" />
           </span>

@@ -4,9 +4,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AboutMeActivity, AboutMeView, RemoteSession } from '@spark-outpost/contracts';
 import { aboutMeKey } from '../../api/about-me.ts';
-import { phoneApi } from '../../phone/phone-api.ts';
+import { createPhoneApi } from '../../phone/phone-api.ts';
 import { useMemoryPageOpener } from '../../memory/memory-route.ts';
 import { AboutMeNote } from './AboutMeNote.tsx';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 const LINE_ID = '7f1c8a52-3a59-4c5e-9d55-0d2b1c4f8a10';
 const SAVED: AboutMeActivity = { lineId: LINE_ID, text: 'Run `pnpm check` first' };

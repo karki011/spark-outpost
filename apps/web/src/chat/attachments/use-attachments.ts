@@ -6,9 +6,10 @@ import {
 } from '@spark-outpost/contracts';
 import type { ChatSharePreview, ProjectFile } from '@spark-outpost/contracts';
 import { attachmentUrl, classifyFile, uploadAttachment } from '../../api/attachments.ts';
-import { chatShareApi } from '../../api/chat-share.ts';
+import { createChatShareApi } from '../../api/chat-share.ts';
 import { ApiError } from '../../api/client.ts';
-import { projectsApi } from '../../api/projects.ts';
+import { createProjectsApi } from '../../api/projects.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export type AttachmentSource =
   | { type: 'upload'; file: File }
@@ -121,31 +122,38 @@ function createLinkedItem(name: string, source: LinkedSource): PendingAttachment
   };
 }
 
+interface TransferApis {
+  chatShare: ReturnType<typeof createChatShareApi>;
+  projects: ReturnType<typeof createProjectsApi>;
+}
+
 interface Transferred {
   attachment: Attachment;
   chat?: ChatSharePreview;
 }
 
 async function transfer(
+  apis: TransferApis,
   item: PendingAttachment,
   signal: AbortSignal,
   onProgress: (progress: number) => void,
 ): Promise<Transferred> {
   if (item.source.type === 'chat') {
-    const { attachment, preview } = await chatShareApi.context(item.source.chatId, signal);
+    const { attachment, preview } = await apis.chatShare.context(item.source.chatId, signal);
     return { attachment, chat: preview };
   }
-  return { attachment: await transferFile(item, item.source, signal, onProgress) };
+  return { attachment: await transferFile(apis.projects, item, item.source, signal, onProgress) };
 }
 
 function transferFile(
+  projects: TransferApis['projects'],
   item: PendingAttachment,
   source: Exclude<AttachmentSource, LinkedSource>,
   signal: AbortSignal,
   onProgress: (progress: number) => void,
 ): Promise<Attachment> {
   if (source.type === 'repo') {
-    return projectsApi.attach(source.projectId, source.path, signal);
+    return projects.attach(source.projectId, source.path, signal);
   }
   return uploadAttachment(source.file, {
     mediaType: item.mediaType ?? 'text/plain',
@@ -182,6 +190,8 @@ function revoke(item: PendingAttachment) {
 }
 
 export function useAttachments(): AttachmentsState {
+  const chatShare = usePlaceApi(createChatShareApi);
+  const projects = usePlaceApi(createProjectsApi);
   const [items, setItems] = useState<PendingAttachment[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const itemsRef = useRef<PendingAttachment[]>([]);
@@ -204,7 +214,9 @@ export function useAttachments(): AttachmentsState {
       if (item.source.type === 'upload' && !item.mediaType) return;
       const controller = new AbortController();
       controllers.current.set(item.key, controller);
-      transfer(item, controller.signal, (progress) => patch(item.key, { progress }))
+      transfer({ chatShare, projects }, item, controller.signal, (progress) =>
+        patch(item.key, { progress }),
+      )
         .then(
           (transferred) => patch(item.key, completed(item, transferred)),
           (error: unknown) => {
@@ -218,7 +230,7 @@ export function useAttachments(): AttachmentsState {
         )
         .finally(() => controllers.current.delete(item.key));
     },
-    [patch],
+    [chatShare, patch, projects],
   );
 
   const append = useCallback(

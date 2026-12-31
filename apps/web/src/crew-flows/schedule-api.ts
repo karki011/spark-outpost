@@ -7,7 +7,7 @@ import {
   type WorkflowScheduleView,
   type WorkflowSchedules,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 export const scheduleKeys = {
   all: ['crew-workflow-schedules'] as const,
@@ -15,16 +15,18 @@ export const scheduleKeys = {
   slots: (id: string) => ['crew-workflow-schedules', id, 'slots'] as const,
 };
 
-export const scheduleApi = {
-  list: async (): Promise<WorkflowSchedules['schedules']> =>
-    (await request(workflowSchedulesSchema, '/workflow-schedules')).schedules,
-  get: (id: string): Promise<WorkflowScheduleView> =>
-    request(workflowScheduleViewSchema, `/workflows/${id}/schedule`),
-  save: (id: string, schedule: WorkflowSchedule): Promise<WorkflowScheduleView> =>
-    request(workflowScheduleViewSchema, `/workflows/${id}/schedule`, {
-      method: 'PUT',
-      body: JSON.stringify(schedule),
-    }),
-  slots: async (id: string): Promise<ScheduleSlot[]> =>
-    (await request(scheduleSlotsSchema, `/workflows/${id}/schedule/slots`)).slots,
-};
+export function createScheduleApi({ request }: PlaceConnection) {
+  return {
+    list: async (): Promise<WorkflowSchedules['schedules']> =>
+      (await request(workflowSchedulesSchema, '/workflow-schedules')).schedules,
+    get: (id: string): Promise<WorkflowScheduleView> =>
+      request(workflowScheduleViewSchema, `/workflows/${id}/schedule`),
+    save: (id: string, schedule: WorkflowSchedule): Promise<WorkflowScheduleView> =>
+      request(workflowScheduleViewSchema, `/workflows/${id}/schedule`, {
+        method: 'PUT',
+        body: JSON.stringify(schedule),
+      }),
+    slots: async (id: string): Promise<ScheduleSlot[]> =>
+      (await request(scheduleSlotsSchema, `/workflows/${id}/schedule/slots`)).slots,
+  };
+}

@@ -2,9 +2,11 @@ import './run-in-chats.css';
 import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { shownChatTitle, type ConversationSummary } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ModalFrame } from '../ui/ModalFrame.tsx';
 import { pickableChats, runInChatsLabel, startInChats, type ChatStart } from './run-in-chats.ts';
+import { createWorkflowsApi } from './workflows-api.ts';
 
 interface RunInChatsProps {
   workflowId: string;
@@ -36,6 +38,8 @@ function ChatRow({
 
 export function RunInChats({ workflowId, workflowName, onClose }: RunInChatsProps) {
   const titleId = useId();
+  const api = useApi();
+  const workflowsApi = usePlaceApi(createWorkflowsApi);
   const [query, setQuery] = useState('');
   const [message, setMessage] = useState('');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
@@ -56,7 +60,9 @@ export function RunInChats({ workflowId, workflowName, onClose }: RunInChatsProp
     });
   const run = async () => {
     setBusy(true);
-    const started = await startInChats(workflowId, [...picked], message);
+    const started = await startInChats([...picked], (conversationId) =>
+      workflowsApi.startRun(workflowId, { conversationId, message: message.trim() }),
+    );
     setBusy(false);
     setResults(started);
     const failed = started.filter((result) => !result.ok).map((result) => result.chatId);

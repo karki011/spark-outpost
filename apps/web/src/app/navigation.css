@@ -203,15 +203,6 @@
   display: none;
 }
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
-  .command-inner::before {
-    content: '';
-    width: 36px;
-    height: 4px;
-    background: var(--line);
-    border-radius: 4px;
-    margin: 8px auto 0;
-    flex: none;
-  }
   .command-sheet header button svg {
     display: none;
   }

@@ -4,15 +4,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TaskLink } from '@spark-outpost/contracts';
 import { queryKeys } from '../api/client.ts';
 import { FileIcon } from '../chat/attachments/attachment-icons.tsx';
-import { prWatchesQuery } from '../chat/pull-request/pr-follow-up-api.ts';
+import { createPrFollowUpApi, prWatchesQueryFor } from '../chat/pull-request/pr-follow-up-api.ts';
 import { PullRequestList } from '../chat/pull-request/PullRequestList.tsx';
 import { withThreadPulls } from '../chat/pull-request/pull-request-model.ts';
 import { useAdoptPull } from '../chat/project/adopt-api.ts';
 import { useChatWorkspace } from '../chat/project/use-chat-workspace.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { FolderIcon, PlusIcon } from '../ui/icons.tsx';
 import { PullLinkActions, TrackResult, useTrackPull } from './PullLinkActions.tsx';
-import { taskApi, taskKeys } from './task-api.ts';
+import { createTaskApi, taskKeys } from './task-api.ts';
 import { GitHubIcon, LinkIcon } from './TaskIcons.tsx';
 
 const sourceNames: Record<TaskLink['source'], string> = {
@@ -72,7 +73,7 @@ type Adopt = ReturnType<typeof useAdoptPull>;
 
 function useCanAdopt(conversationId: string): boolean {
   const workspace = useChatWorkspace(conversationId).data;
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const current = workspace?.current ?? null;
   if (remote || !workspace?.projectId || workspace.place !== 'worktree') return false;
   return !current || current.worktree;
@@ -104,18 +105,19 @@ interface LinksPaneProps {
 
 export function LinksPane({ taskId, conversationId, links, onOpenChat }: LinksPaneProps) {
   const queryClient = useQueryClient();
-  const list = useQuery(prWatchesQuery(conversationId)).data;
+  const list = useQuery(prWatchesQueryFor(usePlaceApi(createPrFollowUpApi), conversationId)).data;
   const shown = withThreadPulls(list);
   const tracked = new Set(shown.map((watch) => watch.url));
   const others = links.filter((link) => !(link.kind === 'pr' && tracked.has(link.url)));
   const workspace = useChatWorkspace(conversationId).data;
   const adopt = useAdoptPull(conversationId, workspace?.projectId ?? '');
   const canAdopt = useCanAdopt(conversationId);
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const track = useTrackPull(taskId, conversationId);
   const adopted = workspace?.current?.adopted?.number ?? null;
   const [adding, setAdding] = useState(false);
   const [url, setUrl] = useState('');
+  const taskApi = usePlaceApi(createTaskApi);
   const add = useMutation({
     mutationFn: (value: string) => taskApi.addLink(taskId, { url: value }),
     onSuccess: async () => {

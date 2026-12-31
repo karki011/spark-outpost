@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CloudflareReach } from '@spark-outpost/contracts';
 import { openOutside } from '../browser/outside-link.ts';
-import { cloudflareApi, cloudflareKeys } from './cloudflare-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createCloudflareApi, cloudflareKeys } from './cloudflare-api.ts';
 
 const POLL_MS = 1500;
 const moving = (reach: CloudflareReach | undefined) =>
@@ -9,6 +10,7 @@ const moving = (reach: CloudflareReach | undefined) =>
 
 export function useCloudflareReach() {
   const queryClient = useQueryClient();
+  const cloudflareApi = usePlaceApi(createCloudflareApi);
   const query = useQuery({
     queryKey: cloudflareKeys.reach,
     queryFn: cloudflareApi.reach,

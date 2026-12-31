@@ -12,7 +12,8 @@ import { DocsReachable } from '../ui/DocLink.tsx';
 import { BookIcon, ExternalLinkIcon } from '../ui/icons.tsx';
 import { CloudflareAuto } from './CloudflareAuto.tsx';
 import { CloudflareKeys } from './CloudflareKeys.tsx';
-import { cloudflareApi } from './cloudflare-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createCloudflareApi } from './cloudflare-api.ts';
 import { useCloudflareSaved, useCloudflareSetup, useMadeShareKeys } from './use-cloudflare.ts';
 
 const CLOUDFLARE_SIGN_UP_URL = 'https://dash.cloudflare.com/sign-up';
@@ -56,6 +57,7 @@ function ConnectForm({ madeKey }: { madeKey: string }) {
   const [address, setAddress] = useState('');
   const [uploadKey, setUploadKey] = useState(madeKey);
   const [revealed, setRevealed] = useState(false);
+  const cloudflareApi = usePlaceApi(createCloudflareApi);
   const connect = useMutation({ mutationFn: cloudflareApi.connect, onSuccess: saved });
   const addressError = addressProblem(address);
   const keyError = keyProblem(uploadKey);

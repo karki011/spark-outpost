@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommandRun, ConversationDetail } from '@spark-outpost/contracts';
 import type { LiveCommand } from '../../chat/commands/command-model.ts';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
 
 const CHAT = 'chat-a';
 const RUN = '01990000-0000-7000-8000-0000000000aa';
@@ -35,7 +36,7 @@ vi.mock('../../chat/commands/command-api.ts', () => ({
     id,
     running,
   ],
-  fetchCommandOutput: (runId: string, id: string) => fetchOutput(runId, id),
+  createCommandApi: () => ({ output: (runId: string, id: string) => fetchOutput(runId, id) }),
 }));
 
 vi.mock('../../chat/commands/CommandScreen.tsx', () => ({
@@ -47,8 +48,10 @@ vi.mock('../../chat/commands/CommandScreen.tsx', () => ({
 }));
 
 vi.mock('../terminal-api.ts', () => ({
-  createShell: () => new Promise(() => undefined),
-  runningCommand: () => Promise.resolve(null),
+  createTerminalSessionApi: () => ({
+    createShell: () => new Promise(() => undefined),
+    runningCommand: () => Promise.resolve(null),
+  }),
 }));
 
 vi.mock('../terminal-connection.ts', () => ({
@@ -182,7 +185,7 @@ describe('mirror tab', () => {
     renderDock(detailWith([]));
     openTab();
     act(() => {
-      store.newShell(CHAT);
+      store.newShell(LOCAL_CONNECTION, CHAT);
     });
     expect(store.chatOf(CHAT).activeId).not.toBe(store.chatOf(CHAT).tabs[0]!.id);
     act(() => store.hideShells(CHAT));
@@ -263,7 +266,7 @@ describe('mirror tab', () => {
     stream.commands = [liveCommand()];
     renderDock(detailWith([]));
     act(() => {
-      store.newShell(CHAT);
+      store.newShell(LOCAL_CONNECTION, CHAT);
     });
     openTab();
     await act(async () => {

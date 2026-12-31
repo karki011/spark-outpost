@@ -16,7 +16,8 @@ import {
   type RegistryIcon,
   type StartAgentInstallRequest,
 } from '@spark-outpost/contracts';
-import { request } from './client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import type { PlaceConnection } from '../places/place.ts';
 
 export const registryAgentsKey = ['custom-agents', 'registry'] as const;
 export const agentInstallsKey = ['custom-agents', 'installs'] as const;
@@ -31,35 +32,38 @@ const INSTALLED_STALE_MS = 60 * 1000;
 const post = (body: object = {}): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
 const entry = (registryId: string) => `/custom-agents/registry/${encodeURIComponent(registryId)}`;
 
-export const agentInstallsApi = {
-  registry: (): Promise<RegistryAgentList> =>
-    request(registryAgentListSchema, '/custom-agents/registry'),
-  refreshRegistry: (): Promise<RegistryAgentList> =>
-    request(registryAgentListSchema, '/custom-agents/registry/refresh', post()),
-  preview: (registryId: string): Promise<AgentInstallPreview> =>
-    request(agentInstallPreviewSchema, `${entry(registryId)}/preview`),
-  icon: (registryId: string): Promise<RegistryIcon> =>
-    request(registryIconSchema, `${entry(registryId)}/icon`),
-  install: (registryId: string, body: StartAgentInstallRequest): Promise<AgentInstall> =>
-    request(agentInstallSchema, `${entry(registryId)}/install`, post(body)),
-  installs: (): Promise<AgentInstallList> =>
-    request(agentInstallListSchema, '/custom-agents/installs'),
-  cancel: (id: string): Promise<AgentInstall> =>
-    request(agentInstallSchema, `/custom-agents/installs/${id}/cancel`, post()),
-  dismiss: (id: string): Promise<null> =>
-    request(z.null(), `/custom-agents/installs/${id}`, { method: 'DELETE' }),
-  installed: (): Promise<InstalledAgentList> =>
-    request(installedAgentListSchema, '/custom-agents/installed'),
-  update: (agentId: string, body: ConfirmedAgent): Promise<AgentInstall> =>
-    request(agentInstallSchema, `/custom-agents/${agentId}/update`, post(body)),
-  reinstall: (agentId: string): Promise<AgentInstall> =>
-    request(agentInstallSchema, `/custom-agents/${agentId}/reinstall`, post()),
-};
+export function createAgentInstallsApi({ request }: PlaceConnection) {
+  return {
+    registry: (): Promise<RegistryAgentList> =>
+      request(registryAgentListSchema, '/custom-agents/registry'),
+    refreshRegistry: (): Promise<RegistryAgentList> =>
+      request(registryAgentListSchema, '/custom-agents/registry/refresh', post()),
+    preview: (registryId: string): Promise<AgentInstallPreview> =>
+      request(agentInstallPreviewSchema, `${entry(registryId)}/preview`),
+    icon: (registryId: string): Promise<RegistryIcon> =>
+      request(registryIconSchema, `${entry(registryId)}/icon`),
+    install: (registryId: string, body: StartAgentInstallRequest): Promise<AgentInstall> =>
+      request(agentInstallSchema, `${entry(registryId)}/install`, post(body)),
+    installs: (): Promise<AgentInstallList> =>
+      request(agentInstallListSchema, '/custom-agents/installs'),
+    cancel: (id: string): Promise<AgentInstall> =>
+      request(agentInstallSchema, `/custom-agents/installs/${id}/cancel`, post()),
+    dismiss: (id: string): Promise<null> =>
+      request(z.null(), `/custom-agents/installs/${id}`, { method: 'DELETE' }),
+    installed: (): Promise<InstalledAgentList> =>
+      request(installedAgentListSchema, '/custom-agents/installed'),
+    update: (agentId: string, body: ConfirmedAgent): Promise<AgentInstall> =>
+      request(agentInstallSchema, `/custom-agents/${agentId}/update`, post(body)),
+    reinstall: (agentId: string): Promise<AgentInstall> =>
+      request(agentInstallSchema, `/custom-agents/${agentId}/reinstall`, post()),
+  };
+}
 
 export function useInstalledAgents(enabled = true) {
+  const api = usePlaceApi(createAgentInstallsApi);
   return useQuery({
     queryKey: installedAgentsKey,
-    queryFn: agentInstallsApi.installed,
+    queryFn: api.installed,
     staleTime: INSTALLED_STALE_MS,
     enabled,
   });

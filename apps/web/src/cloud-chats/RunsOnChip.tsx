@@ -7,7 +7,9 @@ import { requestSettings } from '../settings/settings-request.ts';
 import { ChevronIcon, CloudIcon, LaptopIcon, PlusIcon, TickIcon } from '../ui/icons.tsx';
 import { useMenuPosition } from '../ui/use-menu-position.ts';
 import { usePopover } from '../ui/use-popover.ts';
-import { cloudChatKeys, cloudChatsApi } from './cloud-chats-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { cloudChatKeys, createCloudChatsApi } from './cloud-chats-api.ts';
 import {
   chooseCloudTarget,
   noteCloudSend,
@@ -15,6 +17,8 @@ import {
   useCloudTarget,
 } from './cloud-selection.ts';
 import './cloud-chats.css';
+
+const cloudChatsApi = apiFor(LOCAL_CONNECTION, createCloudChatsApi);
 
 const LOST = 'That hosted Spark can’t take this chat now, so it runs on this Mac.';
 const MENU_EDGE = 16;

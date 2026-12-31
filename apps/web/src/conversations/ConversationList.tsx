@@ -12,10 +12,9 @@ import { useNavigation } from '../app/navigation/navigation-context.ts';
 import { FlatSessions, GroupSessions, PinnedChats } from './SidebarSections.tsx';
 import { OnScreenChat } from './on-screen.ts';
 import { memo, useContext, useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import type { ConversationSummary } from '@spark-outpost/contracts';
 import { usePrepareChat } from './use-prepare-chat.ts';
-import { api, queryKeys } from '../api/client.ts';
+import { useChatList } from './use-chat-list.ts';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { isFiltering, matchesFilter, matchesTeammate } from '../categories/category-filter.ts';
@@ -66,7 +65,7 @@ import { useStableCallback } from '../ui/use-stable-callback.ts';
 import { requestMessageJump } from '../chat/message-jump.ts';
 import { leaderOfChat, useCampLeaders } from '../projects/camp-leaders.ts';
 import { useTeammates } from '../teammates/use-teammates.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 
 const HOVER_OPEN_MS = 550;
 const NO_THREADS: ReadonlySet<string> = new Set();
@@ -103,15 +102,12 @@ export const ConversationList = memo(function ConversationList({
   const [group, setGroup] = useSessionGrouping();
   const [filters, setFilters] = useState(false);
   const layout = useSidebarLayout();
-  const conversations = useQuery({
-    queryKey: queryKeys.conversations,
-    queryFn: api.listConversations,
-  });
+  const conversations = useChatList();
   const projects = useProjects();
   const projectList = projects.data ?? [];
   const leaders = useCampLeaders();
   const { teammates: sparks, state: sparksState } = useTeammates();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const [listing, setTab] = useState<SidebarTab>('active');
   const { search, setSearch, filter, query, results } = useChatSearch();
   const toaster = useToast();

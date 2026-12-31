@@ -5,6 +5,7 @@ import {
   type MeetingLiveWords,
   type MeetingSpeaker,
 } from '@spark-outpost/contracts';
+import { usePlaceConnection } from '../places/PlaceScope.tsx';
 
 type Live = Partial<Record<MeetingSpeaker, MeetingLiveWords>>;
 
@@ -18,11 +19,12 @@ function parseWords(raw: string): MeetingLiveWords | null {
 }
 
 export function useMeetingLive(id: string, recording: boolean): MeetingLiveWords[] {
+  const connection = usePlaceConnection();
   const [live, setLive] = useState<Live>({});
 
   useEffect(() => {
     if (!recording || typeof EventSource !== 'function') return;
-    const source = new EventSource(`/api/meetings/${id}/live`);
+    const source = connection.openStream(`/meetings/${id}/live`);
     const stale = new Map<MeetingSpeaker, ReturnType<typeof setTimeout>>();
 
     const forget = (speaker: MeetingSpeaker) =>
@@ -49,7 +51,7 @@ export function useMeetingLive(id: string, recording: boolean): MeetingLiveWords
       for (const timer of stale.values()) clearTimeout(timer);
       setLive({});
     };
-  }, [id, recording]);
+  }, [connection, id, recording]);
 
   return Object.values(live).sort((a, b) => a.startMs - b.startMs);
 }

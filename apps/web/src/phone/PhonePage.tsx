@@ -7,11 +7,13 @@ import { useQuery } from '@tanstack/react-query';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { MacPhonePage } from './MacPhonePage.tsx';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { RemotePhonePage } from './RemotePhonePage.tsx';
 import { hostWords } from '../desktop/host-words.ts';
 
 export function PhonePage() {
+  const phoneApi = usePlaceApi(createPhoneApi);
   const session = useQuery({ queryKey: phoneKeys.session, queryFn: phoneApi.session });
   return (
     <main className="page ph" aria-labelledby="ph-title">

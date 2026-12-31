@@ -6,7 +6,8 @@ import {
   type AssistantIdentity,
   type AssistantIdentityPatch,
 } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from '../../api/assistant.ts';
+import { createAssistantApi, assistantKeys } from '../../api/assistant.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { keepIdentityReply, withIdentityPatch } from '../../api/assistant-cache.ts';
 
 interface Confirmed {
@@ -54,6 +55,7 @@ function without(saves: Saves, patch: AssistantIdentityPatch): readonly Assistan
 }
 
 export function useIdentitySaves(identity: AssistantIdentity): IdentitySaves {
+  const assistantApi = usePlaceApi(createAssistantApi);
   const queryClient = useQueryClient();
   const [wakeWarning, setWakeWarning] = useState(false);
   const queue = useRef<Promise<unknown>>(Promise.resolve());

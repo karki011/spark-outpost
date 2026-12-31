@@ -1,4 +1,4 @@
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +9,8 @@ import {
   type GithubInbox,
   type TicketInbox,
 } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useLockAction } from '../app-lock/use-lock-action.ts';
 import { ChatFace } from '../brand/ChatFace.tsx';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
@@ -35,6 +36,7 @@ import {
 import { keysText, NEW_CHAT_KEYS } from '../ui/Keys.tsx';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { shortcutText } from '../ui/shortcuts.ts';
+import { usePhoneSheet } from '../ui/phone-sheet/use-phone-sheet.ts';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
 import { useSparkPause } from './pause/use-spark-pause.ts';
 import { SIDEBAR_LOCK_ICON } from './SidebarLock.tsx';
@@ -63,6 +65,8 @@ interface Command {
   disabled?: boolean;
 }
 function useCommands(text: string) {
+  const api = useApi();
+  const assistantApi = usePlaceApi(createAssistantApi);
   const client = useQueryClient();
   const nav = useNavigation();
   const [pinFailed, setPinFailed] = useState('');
@@ -271,6 +275,7 @@ export function CommandPalette({ close }: { close: () => void }) {
     commands.findIndex((c) => c.id === active),
   );
   const today = destinations.some((d) => d.id === 'today');
+  const handle = usePhoneSheet({ sheet: ref, onDismiss: close });
   function pick(c: Command | undefined) {
     if (!c || c.disabled) return;
     ref.current?.close();
@@ -286,7 +291,7 @@ export function CommandPalette({ close }: { close: () => void }) {
   return (
     <dialog
       ref={ref}
-      className="command-sheet"
+      className="command-sheet phone-sheet"
       aria-modal="true"
       aria-label="Search & commands"
       onCancel={close}
@@ -313,7 +318,7 @@ export function CommandPalette({ close }: { close: () => void }) {
       }}
     >
       <div className="command-inner">
-        <header>
+        <header className="phone-sheet-handle" {...handle}>
           <SearchIcon />
           <input
             ref={input}

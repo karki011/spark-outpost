@@ -11,14 +11,18 @@ import {
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
-import { projectKeys, projectsApi } from '../../../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../../../api/projects.ts';
+import { usePlaceApi } from '../../../places/PlaceScope.tsx';
 import { BlobScout } from '../../../brand/BlobScout.tsx';
+import { useChatOnScreen } from '../../../conversations/on-screen.ts';
 import { CopyIcon } from '../../../ui/icons.tsx';
+import { usePhoneSheet } from '../../../ui/phone-sheet/use-phone-sheet.ts';
 import { Segmented } from '../../../ui/Segmented.tsx';
 import { slide } from '../../../ui/transitions.tsx';
 import { copyButtonText, useCopyFeedback } from '../../../ui/use-copy-feedback.ts';
 import { CodeBlock } from '../../markdown/CodeBlock.tsx';
 import { Markdown } from '../../markdown/Markdown.tsx';
+import { usePaneFocused } from '../../split/chat-pane.ts';
 import { isMarkdown, languageOf, splitFrontMatter } from './front-matter.ts';
 
 interface OpenFile {
@@ -53,6 +57,7 @@ interface FileBodyProps {
 }
 
 export function FileBody({ file, view, loading }: FileBodyProps) {
+  const projectsApi = usePlaceApi(createProjectsApi);
   const content = useQuery({
     queryKey: projectKeys.file(file.projectId, file.path),
     queryFn: () => projectsApi.file(file.projectId, file.path),
@@ -101,6 +106,7 @@ export function FileBody({ file, view, loading }: FileBodyProps) {
 }
 
 function CopyFile({ file }: { file: OpenFile }) {
+  const projectsApi = usePlaceApi(createProjectsApi);
   const content = useQuery({
     queryKey: projectKeys.file(file.projectId, file.path),
     queryFn: () => projectsApi.file(file.projectId, file.path),
@@ -119,10 +125,19 @@ function CopyFile({ file }: { file: OpenFile }) {
   );
 }
 
-function Sheet({ file, onClose }: { file: OpenFile; onClose: () => void }) {
+interface SheetProps {
+  file: OpenFile;
+  chatId: string;
+  onClose: () => void;
+}
+
+function Sheet({ file, chatId, onClose }: SheetProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState('preview');
   const { name, folder } = fileName(file.path);
+  const focused = usePaneFocused();
+  const onScreen = useChatOnScreen(chatId) && focused;
+  const handle = usePhoneSheet({ sheet: panelRef, onDismiss: onClose, open: onScreen });
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -142,7 +157,7 @@ function Sheet({ file, onClose }: { file: OpenFile; onClose: () => void }) {
   return (
     <motion.aside
       ref={panelRef}
-      className="fsheet"
+      className="fsheet phone-sheet phone-sheet-inset"
       role="dialog"
       aria-label={`${name} preview`}
       tabIndex={-1}
@@ -151,7 +166,7 @@ function Sheet({ file, onClose }: { file: OpenFile; onClose: () => void }) {
       exit={{ opacity: 0, x: 32 }}
       transition={slide}
     >
-      <header className="fs-head">
+      <header className="fs-head phone-sheet-handle" {...handle}>
         <span className="fs-title">
           <b title={file.path}>{name}</b>
           {folder && <small title={folder}>{folder}</small>}
@@ -188,7 +203,12 @@ function Sheet({ file, onClose }: { file: OpenFile; onClose: () => void }) {
   );
 }
 
-export function FileSheetProvider({ children }: { children: ReactNode }) {
+interface FileSheetProviderProps {
+  chatId: string;
+  children: ReactNode;
+}
+
+export function FileSheetProvider({ chatId, children }: FileSheetProviderProps) {
   const [file, setFile] = useState<OpenFile | null>(null);
   const open = useCallback<OpenFileFn>((projectId, path) => setFile({ projectId, path }), []);
   const close = useCallback(() => setFile(null), []);
@@ -197,7 +217,14 @@ export function FileSheetProvider({ children }: { children: ReactNode }) {
       {children}
       {createPortal(
         <AnimatePresence>
-          {file && <Sheet key={`${file.projectId}:${file.path}`} file={file} onClose={close} />}
+          {file && (
+            <Sheet
+              key={`${file.projectId}:${file.path}`}
+              file={file}
+              chatId={chatId}
+              onClose={close}
+            />
+          )}
         </AnimatePresence>,
         document.body,
       )}

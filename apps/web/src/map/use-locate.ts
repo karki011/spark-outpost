@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { mapApi, mapKeys } from './map-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createMapApi, mapKeys } from './map-api.ts';
 import { areaKey, fileKey, type Scene } from './scene.ts';
 
 export interface Wanted {
@@ -45,6 +46,7 @@ export function useLocate(
   const projectId = wanted?.projectId ?? '';
   const absent =
     wanted !== null && paths.some((path) => !scene.fileByKey.has(fileKey(projectId, path)));
+  const mapApi = usePlaceApi(createMapApi);
   const query = useQuery({
     queryKey: mapKeys.locate(projectId, paths),
     queryFn: () => mapApi.locate(projectId, paths),

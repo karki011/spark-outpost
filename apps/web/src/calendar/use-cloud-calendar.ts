@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { GoogleSignInFlow } from '@spark-outpost/contracts';
 import {
-  calendarApi,
   calendarKeys,
+  createCalendarApi,
   type CloudProvider,
   type CloudSignInStart,
 } from './calendar-api.ts';
 import { openOutside } from '../browser/outside-link.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 const POLL_MS = 1500;
 
@@ -22,6 +23,7 @@ export function useCloudSignIn(
   enabled: boolean,
 ) {
   const queryClient = useQueryClient();
+  const calendarApi = usePlaceApi(createCalendarApi);
   const key = calendarKeys.signIn(provider);
   const flow = useQuery({
     queryKey: key,
@@ -51,6 +53,7 @@ export function useCloudSignIn(
 
 function useDisconnect(provider: CloudProvider) {
   const queryClient = useQueryClient();
+  const calendarApi = usePlaceApi(createCalendarApi);
   return useMutation({
     mutationFn: (accountId: string) => calendarApi.disconnectAccount(provider, accountId),
     onSuccess: ({ status }) => {

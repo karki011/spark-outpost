@@ -9,13 +9,15 @@ import {
   type ConversationSummary,
   type TerminalRemoteView,
 } from '@spark-outpost/contracts';
-import { setupApi, setupKey } from '../../api/setup.ts';
+import { createSetupApi, setupKey } from '../../api/setup.ts';
 import { useStickToBottom } from '../../chat/use-stick-to-bottom.ts';
-import { phoneSwitchOff, useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { phoneSwitchOff } from '../../phone/use-remote-client.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { LiveElapsed } from '../../ui/LiveElapsed.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
-import { terminalRemoteApi, terminalRemoteKey } from '../terminal-api.ts';
+import { createTerminalRemoteApi, terminalRemoteKey } from '../terminal-api.ts';
 import { RemoteTerminalApproval } from './RemoteTerminalApproval.tsx';
 import { RemoteTerminalComposer } from './RemoteTerminalComposer.tsx';
 import { RemoteTerminalItems } from './RemoteTerminalItems.tsx';
@@ -42,7 +44,7 @@ function blockedReason(view: TerminalRemoteView): string | null {
 }
 
 export function RemoteTerminalView({ chat }: { chat: ConversationSummary }) {
-  const { allows } = useRemoteClient();
+  const { allows } = usePaneRemote();
   if (!allows('terminal'))
     return (
       <section className="native-workspace remote">
@@ -57,6 +59,8 @@ export function RemoteTerminalView({ chat }: { chat: ConversationSummary }) {
 
 function RemoteTerminalSession({ chat, approve }: { chat: ConversationSummary; approve: boolean }) {
   const client = useQueryClient();
+  const terminalRemoteApi = usePlaceApi(createTerminalRemoteApi);
+  const setupApi = usePlaceApi(createSetupApi);
   const key = terminalRemoteKey(chat.id);
   const view = useQuery({
     queryKey: key,

@@ -1,4 +1,4 @@
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { Glyph } from '../tickets/ticket-icons.tsx';
 import { ChevronIcon } from '../ui/icons.tsx';
 import { isReady, readyHeadline } from './ready-model.ts';
@@ -6,7 +6,7 @@ import { requestReadyList } from './ready-request.ts';
 import { useGithubInboxQuery } from './use-github-inbox.ts';
 
 export function ReadyLine() {
-  const { remote, session } = useRemoteClient();
+  const { remote, session } = usePaneRemote();
   const onMac = session !== undefined && !remote;
   const inbox = useGithubInboxQuery(onMac);
   const ready = (inbox.data?.items ?? []).filter(isReady);

@@ -5,7 +5,8 @@ import {
   type CalendarEvent,
   type MeetingJoinNotes,
 } from '@spark-outpost/contracts';
-import { meetingsApi } from '../meetings/index.ts';
+import { createMeetingsApi } from '../meetings/index.ts';
+import { apiFor, connectionOf } from '../places/place-queries.ts';
 import { openJoin } from './today-model.ts';
 
 const CALENDAR_NAME_MAX = 200;
@@ -34,7 +35,7 @@ export function startJoinNotes(
 ): Promise<MeetingJoinNotes> {
   const title = event.title.trim().slice(0, MEETING_TITLE_MAX);
   const calendar = calendarName?.trim().slice(0, CALENDAR_NAME_MAX);
-  return meetingsApi
+  return apiFor(connectionOf(client), createMeetingsApi)
     .joinNotes({
       eventKey: event.key,
       ...(title ? { title } : {}),

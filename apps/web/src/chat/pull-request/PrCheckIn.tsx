@@ -1,7 +1,8 @@
 import { ClockIcon } from '../../ui/icons.tsx';
 import { ChoicePicker } from '../../ui/ChoicePicker.tsx';
 import { useState } from 'react';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   checkTimes,
@@ -11,7 +12,7 @@ import {
   type CheckTiming,
   type PrWatch,
 } from '@spark-outpost/contracts';
-import { prFollowUpApi, prWatchesKey } from './pr-follow-up-api.ts';
+import { createPrFollowUpApi, prWatchesKey } from './pr-follow-up-api.ts';
 import './pr-check-in.css';
 
 function local(at: string, zone?: string) {
@@ -176,9 +177,10 @@ export function PullCheck({ watch, inline = false }: { watch: PrWatch; inline?: 
     draft && (draft.headSha !== watch.headSha || draft.checkIn?.version !== state?.version);
   const client = useQueryClient();
   const key = prWatchesKey(watch.conversationId);
+  const prFollowUp = usePlaceApi(createPrFollowUpApi);
   const update = useMutation({
     mutationFn: (change: CheckEdit['change']) =>
-      prFollowUpApi.check(watch.conversationId, watch.id, {
+      prFollowUp.check(watch.conversationId, watch.id, {
         version: (change.kind === 'save' ? draft?.checkIn : state)?.version ?? null,
         change,
       }),
@@ -188,7 +190,7 @@ export function PullCheck({ watch, inline = false }: { watch: PrWatch; inline?: 
     },
     onError: () => void client.invalidateQueries({ queryKey: key, exact: true }),
   });
-  const canManage = useRemoteClient().allows('settings');
+  const canManage = usePaneRemote().allows('settings');
   const canSave = canManage && watch.prState === 'open' && !!watch.headSha;
   return (
     <details className="pr-check">

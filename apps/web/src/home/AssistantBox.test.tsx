@@ -9,36 +9,48 @@ import type {
   HomeHandoffResult,
 } from '@spark-outpost/contracts';
 import type * as AssistantModule from '../api/assistant.ts';
-import { assistantApi } from '../api/assistant.ts';
+import { createAssistantApi } from '../api/assistant.ts';
 import type * as ClientModule from '../api/client.ts';
 import type * as DictationModule from '../voice/use-dictation-draft.ts';
-import { api, ApiError, queryKeys } from '../api/client.ts';
+import { createApi, ApiError, queryKeys } from '../api/client.ts';
 import type * as IslandModule from '../island/island-api.ts';
-import { queueApi } from '../chat/queue/queue-api.ts';
+import { createQueueApi } from '../chat/queue/queue-api.ts';
 import { openWorkflowRun } from '../crew-flows/run-route.ts';
 import { sparkView, uuid } from '../sparks-page/spark-test-support.ts';
 import { AssistantBox } from './AssistantBox.tsx';
 import { homeSession, resetHomeSession } from './home-session.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const assistantApi = apiFor(LOCAL_CONNECTION, createAssistantApi);
+const api = apiFor(LOCAL_CONNECTION, createApi);
+const queueApi = apiFor(LOCAL_CONNECTION, createQueueApi);
 
 vi.mock('../api/assistant.ts', async (original) => {
   const actual = await original<typeof AssistantModule>();
-  return {
-    ...actual,
-    assistantApi: {
-      ...actual.assistantApi,
-      history: vi.fn(async () => ({ exchanges: [], topics: [], older: null })),
-      settings: vi.fn(async () => ({ conversationId: null })),
-      handoff: vi.fn(),
-    },
+  const { LOCAL_CONNECTION } = await import('../places/place-connection.ts');
+  const assistantApi = {
+    ...actual.createAssistantApi(LOCAL_CONNECTION),
+    history: vi.fn(async () => ({ exchanges: [], topics: [], older: null })),
+    settings: vi.fn(async () => ({ conversationId: null })),
+    handoff: vi.fn(),
   };
+  return { ...actual, assistantApi, createAssistantApi: () => assistantApi };
 });
 vi.mock('../island/island-api.ts', async (original) => {
   const actual = await original<typeof IslandModule>();
-  return { ...actual, islandApi: { ...actual.islandApi, assistant: vi.fn(async () => ASSISTANT) } };
+  const { LOCAL_CONNECTION } = await import('../places/place-connection.ts');
+  const islandApi = {
+    ...actual.createIslandApi(LOCAL_CONNECTION),
+    assistant: vi.fn(async () => ASSISTANT),
+  };
+  return { ...actual, islandApi, createIslandApi: () => islandApi };
 });
 vi.mock('../api/client.ts', async (original) => {
   const actual = await original<typeof ClientModule>();
-  return { ...actual, api: { ...actual.api, getConversation: vi.fn() } };
+  const { LOCAL_CONNECTION } = await import('../places/place-connection.ts');
+  const api = { ...actual.createApi(LOCAL_CONNECTION), getConversation: vi.fn() };
+  return { ...actual, api, createApi: () => api, useApi: () => api };
 });
 const heard = vi.hoisted(() => ({ spoken: () => undefined as void }));
 vi.mock('../voice/use-dictation-draft.ts', async (original) => {
@@ -64,7 +76,10 @@ vi.mock('../projects/use-add-folder.tsx', () => ({
   }),
 }));
 vi.mock('../crew-flows/run-route.ts', () => ({ openWorkflowRun: vi.fn() }));
-vi.mock('../chat/queue/queue-api.ts', () => ({ queueApi: { add: vi.fn(async () => null) } }));
+vi.mock('../chat/queue/queue-api.ts', () => {
+  const queueApi = { add: vi.fn(async () => null) };
+  return { queueApi, createQueueApi: () => queueApi };
+});
 vi.mock('../api/chat-detail.ts', () => ({ invalidateChatDetail: vi.fn(async () => undefined) }));
 
 const ASSISTANT = '00000000-0000-4000-8000-00000000a551';
