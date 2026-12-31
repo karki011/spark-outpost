@@ -9,7 +9,8 @@ import { REPLACES_CUSTOM } from './custom-domain.ts';
 import { CustomDomainSetup } from './CustomDomainSetup.tsx';
 import { activationOf, turnFailure } from './pair-flow.ts';
 import { PairPhone } from './PairPhone.tsx';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { PhoneActivity } from './PhoneActivity.tsx';
 import { PhoneDevices } from './PhoneDevices.tsx';
 import { DisconnectAll, PhoneRail } from './PhoneRail.tsx';
@@ -21,8 +22,13 @@ import { PushContact } from './PushContact.tsx';
 import { RemoteTabs } from './RemoteTabs.tsx';
 import { setupSteps } from './setup-steps.ts';
 import { OtherSparks } from '../remote-sparks/OtherSparks.tsx';
-import { cloudflareApi, cloudflareKeys } from '../cloudflare/cloudflare-api.ts';
+import { createCloudflareApi, cloudflareKeys } from '../cloudflare/cloudflare-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import { CloudflareTunnelLine } from '../cloudflare/CloudflareTunnelLine.tsx';
+
+const gatewayApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
+const cloudflareApi = apiFor(LOCAL_CONNECTION, createCloudflareApi);
 
 const STATE_POLL_MS = 10_000;
 const LIST_POLL_MS = 5000;
@@ -34,16 +40,17 @@ function customDomainState(hostname: string): TailscaleState {
 
 export function MacPhonePage({ session }: { session: RemoteSession }) {
   const queryClient = useQueryClient();
+  const phoneApi = usePlaceApi(createPhoneApi);
   const hidden = usePageHidden();
   const now = useMinuteClock();
   const [pairing, setPairing] = useState<{ name: string; existing: Set<string> } | null>(null);
   const [picked, setPicked] = useState<RemoteReach | null>(null);
   const tailscale = useQuery({
     queryKey: phoneKeys.tailscale,
-    queryFn: phoneApi.tailscale,
+    queryFn: gatewayApi.tailscale,
     refetchInterval: hidden ? false : STATE_POLL_MS,
   });
-  const access = useQuery({ queryKey: phoneKeys.access, queryFn: phoneApi.access });
+  const access = useQuery({ queryKey: phoneKeys.access, queryFn: gatewayApi.access });
   const listPoll = hidden ? false : pairing === null ? LIST_POLL_MS : 1000;
   const devices = useQuery({
     queryKey: phoneKeys.devices,
@@ -56,7 +63,7 @@ export function MacPhonePage({ session }: { session: RemoteSession }) {
     refetchInterval: hidden ? false : LIST_POLL_MS,
   });
   const turn = useMutation({
-    mutationFn: phoneApi.turn,
+    mutationFn: gatewayApi.turn,
     onSuccess: (next) => {
       if (next.status !== 'error') queryClient.setQueryData(phoneKeys.tailscale, next);
       void queryClient.invalidateQueries({ queryKey: phoneKeys.all });
@@ -64,7 +71,7 @@ export function MacPhonePage({ session }: { session: RemoteSession }) {
   });
   const turnOffCustom = useMutation({
     mutationFn: async () => {
-      const next = await phoneApi.setAccess({ hostname: null });
+      const next = await gatewayApi.setAccess({ hostname: null });
       await cloudflareApi.removeReach().catch(() => undefined);
       return next;
     },

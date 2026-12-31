@@ -9,7 +9,8 @@ import type {
 import { ApiError } from '../api/client.ts';
 import { requestChat } from '../app/chat-request.ts';
 import { LearnedLine } from '../memory/LearnedLine.tsx';
-import { memoryApi } from '../memory/memory-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createMemoryApi } from '../memory/memory-api.ts';
 import { openMemoryPage } from '../memory/memory-route.ts';
 import { SECRET_LINE, lineProblemWords } from '../memory/memory-words.ts';
 import { countLabel } from '../ui/count-label.ts';
@@ -69,6 +70,7 @@ export function SparkMemory({ spark }: { spark: TeammateView }) {
   const problemId = `${baseId}-problem`;
   const learnedId = `${baseId}-learned`;
   const editId = (lineId: string) => `${baseId}-edit-${lineId}`;
+  const memoryApi = usePlaceApi(createMemoryApi);
   const memory = useSparkMemory(spark.id);
   const keep = useKeepSparkMemory(spark.id);
   const [draft, keepDraft] = useKeptDraft<AddDraft>(`spark-memory-add:${spark.id}`);

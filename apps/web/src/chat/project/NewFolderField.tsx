@@ -2,7 +2,8 @@ import '../../projects/add-folder.css';
 import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { folderNameProblem } from '@spark-outpost/contracts';
-import { projectsApi } from '../../api/projects.ts';
+import { createProjectsApi } from '../../api/projects.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 interface NewFolderFieldProps {
   parent: string;
@@ -13,6 +14,7 @@ interface NewFolderFieldProps {
 export function NewFolderField({ parent, onCreated, onCancel }: NewFolderFieldProps) {
   const ids = useId();
   const queryClient = useQueryClient();
+  const projectsApi = usePlaceApi(createProjectsApi);
   const [name, setName] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const create = useMutation({

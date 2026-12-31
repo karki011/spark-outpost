@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Project } from '@spark-outpost/contracts';
 import { requestSettings } from '../../../settings/settings-request.ts';
-import { cloneApi, cloneKeys } from './clone-api.ts';
+import { usePlaceApi } from '../../../places/PlaceScope.tsx';
+import { cloneKeys, createCloneApi } from './clone-api.ts';
 import {
   canClone,
   EMPTY_FORM,
@@ -38,6 +39,7 @@ export function ClonePanel({
   initialUrl = null,
 }: ClonePanelProps) {
   const ids = useId();
+  const cloneApi = usePlaceApi(createCloneApi);
   const options = useQuery({ queryKey: cloneKeys.options, queryFn: cloneApi.options });
   const { job: latest, start, cancel, dismiss } = useCloneJobs(true);
   const [ownJobId, setOwnJobId] = useState<string | null>(null);

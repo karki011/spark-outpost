@@ -5,8 +5,9 @@ import { useSpokenAnswer, type SpokenRequest } from './use-spoken-answer.ts';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { assistantSpeaker } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { keepSettingsReply } from '../api/assistant-cache.ts';
 import { useAssistantIdentity } from '../api/assistant-identity.ts';
 import { TeammateFace } from '../teammates/TeammateFace.tsx';
@@ -65,6 +66,8 @@ export function AskSpark({
   links,
 }: AskSparkProps) {
   const queryClient = useQueryClient();
+  const api = useApi();
+  const assistantApi = usePlaceApi(createAssistantApi);
   const speechStatus = useSpeechStatus();
   const { startGuide, focusAsk, speakAnswers, pilot, seed: currentSeed } = useSpeechSeeds();
   const [ignoredScreen, setIgnoredScreen] = useState<number | null>(null);
@@ -106,7 +109,7 @@ export function AskSpark({
     const conversation = detail?.conversation;
     if (!screenOnly && !compact && conversation?.unread && !thinking)
       void api.markConversationSeen(conversation.id).catch(() => null);
-  }, [compact, detail, thinking, screenOnly]);
+  }, [api, compact, detail, thinking, screenOnly]);
 
   const newTopic = useMutation({
     mutationFn: assistantApi.newTopic,

@@ -1,7 +1,8 @@
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { GIT_INSTALL_COMMAND, type GitStatus } from '@spark-outpost/contracts';
-import { setupApi } from '../api/setup.ts';
+import { createSetupApi } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ConnectBlob } from '../tickets/ConnectBlob.tsx';
 import { HelpLink } from '../tickets/TicketConnectForm.tsx';
 import { CheckIcon } from '../ui/icons.tsx';
@@ -42,6 +43,7 @@ function MissingGit({
   checking: boolean;
   onCheck: () => void;
 }) {
+  const setupApi = usePlaceApi(createSetupApi);
   const install = useMutation({ mutationFn: setupApi.installGit });
   return (
     <div className="git-missing">
@@ -86,7 +88,7 @@ function MissingGit({
 }
 
 export function GitCheck() {
-  const status = useQuery(gitStatusQuery);
+  const status = useQuery(gitStatusQuery(usePlaceApi(createSetupApi)));
   const checking = status.isFetching;
   const data = status.data;
   const found = !checking && data?.installed === true;

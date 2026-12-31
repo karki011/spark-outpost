@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { TaskLink } from '@spark-outpost/contracts';
 import { requestChat } from '../app/chat-request.ts';
-import { prFollowUpApi, prWatchesKey } from '../chat/pull-request/pr-follow-up-api.ts';
+import { createPrFollowUpApi, prWatchesKey } from '../chat/pull-request/pr-follow-up-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import type { useAdoptPull } from '../chat/project/adopt-api.ts';
 import { taskKeys } from './task-api.ts';
 
@@ -16,6 +17,7 @@ type Adopt = ReturnType<typeof useAdoptPull>;
 
 export function useTrackPull(taskId: string, conversationId: string) {
   const queryClient = useQueryClient();
+  const prFollowUpApi = usePlaceApi(createPrFollowUpApi);
   return useMutation({
     mutationFn: (url: string) => prFollowUpApi.track(conversationId, url),
     onSuccess: (list) => queryClient.setQueryData(prWatchesKey(conversationId), list),

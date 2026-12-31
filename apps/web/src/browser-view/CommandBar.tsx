@@ -7,7 +7,8 @@ import type {
   BrowserPaneTab,
   BrowserProfile,
 } from '@spark-outpost/contracts';
-import { browserHistoryApi, browserHistoryKey } from '../api/browser-history.ts';
+import { browserHistoryKey, createBrowserHistoryApi } from '../api/browser-history.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { recheckNativePlacement } from '../browser/use-view-placement.ts';
 import { wrapTabFocus } from '../ui/focus-trap.ts';
 import { ArchiveIcon, ClockIcon, SearchIcon, SparkleIcon, XIcon } from '../ui/icons.tsx';
@@ -61,6 +62,7 @@ const NEW_TAB_KEYS: ShortcutKeys = MAC ? ['⌘', 'Enter'] : ['Ctrl', 'Enter'];
 const CLOSE_KEYS: ShortcutKeys = ['Esc'];
 
 function useHistory(profile: BrowserProfile, text: string) {
+  const browserHistoryApi = usePlaceApi(createBrowserHistoryApi);
   const searched = useDebouncedValue(text.trim(), HISTORY_DELAY_MS);
   return useQuery({
     queryKey: [...browserHistoryKey, profile, searched],

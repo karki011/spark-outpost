@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AdvisorSetup, ProviderSetup } from '@spark-outpost/contracts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { Detail } from './Detail.tsx';
 import { ProviderDefaults } from './ProviderDefaults.tsx';
 
@@ -17,6 +18,7 @@ function DefaultChoice({
   canMakeDefault: boolean;
 }) {
   const queryClient = useQueryClient();
+  const setupApi = usePlaceApi(createSetupApi);
   const makeDefault = useMutation({
     mutationFn: () => setupApi.updateProfile({ defaultProvider: provider.id }),
     onSuccess: (state) => queryClient.setQueryData(setupKey, state),

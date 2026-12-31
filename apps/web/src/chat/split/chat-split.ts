@@ -5,19 +5,27 @@ import {
   SPLIT_RATIO_MIN,
   type ConversationSummary,
 } from '@spark-outpost/contracts';
+import { LOCAL_PLACE_ID } from '../../places/place.ts';
 
 export type PaneSide = 'primary' | 'secondary';
 
 export interface ChatSplit {
   primary: string | null;
   secondary: string | null;
+  places: Record<PaneSide, string>;
   focus: PaneSide;
   ratio: number;
 }
 
+const LOCAL_PANES: Record<PaneSide, string> = {
+  primary: LOCAL_PLACE_ID,
+  secondary: LOCAL_PLACE_ID,
+};
+
 export const NO_SPLIT: ChatSplit = {
   primary: null,
   secondary: null,
+  places: LOCAL_PANES,
   focus: 'primary',
   ratio: SPLIT_RATIO_DEFAULT,
 };
@@ -31,6 +39,11 @@ function sideOf(split: ChatSplit, id: string): PaneSide | null {
   return null;
 }
 
+function placed(split: ChatSplit, side: PaneSide, id: string | null, place: string): ChatSplit {
+  const places = { ...split.places, [side]: id === null ? LOCAL_PLACE_ID : place };
+  return { ...split, [side]: id, places };
+}
+
 function otherSide(side: PaneSide): PaneSide {
   return side === 'primary' ? 'secondary' : 'primary';
 }
@@ -40,15 +53,20 @@ export function focusPane(split: ChatSplit, side: PaneSide): ChatSplit {
   return { ...split, focus: side };
 }
 
-export function showChat(split: ChatSplit, id: string, narrow: boolean): ChatSplit {
+export function showChat(
+  split: ChatSplit,
+  id: string,
+  narrow: boolean,
+  place: string = LOCAL_PLACE_ID,
+): ChatSplit {
   if (narrow) {
-    const secondary = split.secondary === id ? null : split.secondary;
-    return { ...split, primary: id, secondary, focus: 'primary' };
+    const kept = split.secondary === id ? placed(split, 'secondary', null, place) : split;
+    return { ...placed(kept, 'primary', id, place), focus: 'primary' };
   }
   const shown = sideOf(split, id);
   if (shown) return focusPane(split, shown);
-  if (split.secondary === null) return { ...split, primary: id, focus: 'primary' };
-  return { ...split, [split.focus]: id };
+  if (split.secondary === null) return { ...placed(split, 'primary', id, place), focus: 'primary' };
+  return placed(split, split.focus, id, place);
 }
 
 export function openThread(
@@ -56,11 +74,13 @@ export function openThread(
   threadId: string,
   parentId: string,
   narrow: boolean,
+  place: string = LOCAL_PLACE_ID,
 ): ChatSplit {
-  if (narrow) return showChat(split, threadId, true);
+  if (narrow) return showChat(split, threadId, true, place);
   const shown = sideOf(split, threadId);
   if (shown && sideOf(split, parentId)) return focusPane(split, shown);
-  return { ...split, primary: parentId, secondary: threadId, focus: 'secondary' };
+  const parent = placed(split, 'primary', parentId, place);
+  return { ...placed(parent, 'secondary', threadId, place), focus: 'secondary' };
 }
 
 export function showOverThread(
@@ -68,26 +88,36 @@ export function showOverThread(
   id: string,
   narrow: boolean,
   chats: readonly ConversationSummary[],
+  place: string = LOCAL_PLACE_ID,
 ): ChatSplit {
   const thread = chats.find((chat) => chat.id === split.secondary);
   const paired = split.primary !== null && thread?.parent?.id === split.primary;
-  if (!paired || sideOf(split, id)) return showChat(split, id, narrow);
-  return { ...split, primary: id, secondary: null, focus: 'primary' };
+  if (!paired || sideOf(split, id)) return showChat(split, id, narrow, place);
+  const alone = placed(split, 'secondary', null, place);
+  return { ...placed(alone, 'primary', id, place), focus: 'primary' };
 }
 
-export function openBeside(split: ChatSplit, id: string, current: string | null): ChatSplit {
+export function openBeside(
+  split: ChatSplit,
+  id: string,
+  current: string | null,
+  place: string = LOCAL_PLACE_ID,
+): ChatSplit {
   const anchored = { ...split, primary: split.primary ?? current };
   const shown = sideOf(anchored, id);
   if (shown) return focusPane(anchored, shown);
-  if (anchored.primary === null) return { ...anchored, primary: id, focus: 'primary' };
+  if (anchored.primary === null) {
+    return { ...placed(anchored, 'primary', id, place), focus: 'primary' };
+  }
   const side = anchored.secondary === null ? 'secondary' : otherSide(anchored.focus);
-  return { ...anchored, [side]: id, focus: side };
+  return { ...placed(anchored, side, id, place), focus: side };
 }
 
 export function closePane(split: ChatSplit, side: PaneSide): ChatSplit {
   if (split.secondary === null) return split;
+  const places = { primary: split.places[otherSide(side)], secondary: LOCAL_PLACE_ID };
   const primary = side === 'primary' ? split.secondary : split.primary;
-  return { ...split, primary, secondary: null, focus: 'primary' };
+  return { ...split, primary, secondary: null, places, focus: 'primary' };
 }
 
 export function expandPane(split: ChatSplit, side: PaneSide): ChatSplit {
@@ -118,7 +148,9 @@ export function restoredSplit(
   picked: readonly string[] = [],
 ): ChatSplit {
   if (split.secondary === null) {
-    return gone(chats, split.primary, picked) ? { ...split, primary: null } : split;
+    return gone(chats, split.primary, picked)
+      ? placed(split, 'primary', null, LOCAL_PLACE_ID)
+      : split;
   }
   if (gone(chats, split.secondary, picked)) return closePane(split, 'secondary');
   if (gone(chats, split.primary, picked)) return closePane(split, 'primary');
@@ -132,7 +164,9 @@ export function unlistedChats(split: ChatSplit, chats: readonly ConversationSumm
 }
 
 export function dropChat(split: ChatSplit, id: string): ChatSplit {
-  if (split.secondary === null) return split.primary === id ? { ...split, primary: null } : split;
+  if (split.secondary === null) {
+    return split.primary === id ? placed(split, 'primary', null, LOCAL_PLACE_ID) : split;
+  }
   const side = sideOf(split, id);
   return side ? closePane(split, side) : split;
 }
@@ -159,7 +193,7 @@ export function parseSplit(value: unknown): ChatSplit {
     return { ...NO_SPLIT, ratio };
   }
   const focus = saved.focus === 'secondary' ? 'secondary' : 'primary';
-  return { primary, secondary, focus, ratio };
+  return { primary, secondary, places: LOCAL_PANES, focus, ratio };
 }
 
 export function readSavedSplit(): ChatSplit {
@@ -170,9 +204,19 @@ export function readSavedSplit(): ChatSplit {
   }
 }
 
+function onThisComputer(split: ChatSplit, side: PaneSide): string | null {
+  return split.places[side] === LOCAL_PLACE_ID ? split[side] : null;
+}
+
 export function saveSplit(split: ChatSplit): void {
+  const left = onThisComputer(split, 'primary');
+  const right = onThisComputer(split, 'secondary');
+  const primary = left ?? right;
+  const secondary = left === null ? null : right;
   const saved =
-    split.secondary === null ? { primary: split.primary ?? undefined, ratio: split.ratio } : split;
+    secondary === null
+      ? { primary: primary ?? undefined, ratio: split.ratio }
+      : { primary, secondary, focus: split.focus, ratio: split.ratio };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
   } catch {

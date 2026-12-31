@@ -4,7 +4,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { IslandRequest } from '@spark-outpost/contracts';
-import { islandRequestsApi, useIslandRequests } from './island-requests.ts';
+import { createIslandRequestsApi, useIslandRequests } from './island-requests.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const islandRequestsApi = apiFor(LOCAL_CONNECTION, createIslandRequestsApi);
 
 const SNOOZE: IslandRequest = {
   id: '6a1f0c2e-3b4d-4e5f-8a9b-0c1d2e3f4a5b',

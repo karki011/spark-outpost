@@ -15,50 +15,56 @@ import {
   type ThreadRow,
   type ThreadStatus,
 } from '@spark-outpost/contracts';
-import { queryKeys, request } from '../api/client.ts';
+import { queryKeys } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import type { PlaceConnection } from '../places/place.ts';
 
 export const threadKeys = {
   all: ['threads'] as const,
   of: (conversationId: string) => ['threads', conversationId] as const,
 };
 
-const threadsApi = {
-  list: (conversationId: string): Promise<ThreadsResponse> =>
-    request(threadsResponseSchema, `/conversations/${conversationId}/threads`),
-  start: (conversationId: string, threadChatId: string): Promise<ThreadsResponse> =>
-    request(
-      threadsResponseSchema,
-      `/conversations/${conversationId}/threads/${threadChatId}/start`,
-      { method: 'POST', body: '{}' },
-    ),
-  skipCheck: (conversationId: string, threadChatId: string): Promise<ThreadsResponse> =>
-    request(
-      threadsResponseSchema,
-      `/conversations/${conversationId}/threads/${threadChatId}/skip-check`,
-      { method: 'POST', body: '{}' },
-    ),
-  settle: (threadId: string): Promise<SettleThreadResponse> =>
-    request(settleThreadResponseSchema, `/threads/${threadId}/settle`, {
-      method: 'POST',
-      body: '{}',
-    }),
-  reopen: (threadId: string): Promise<SettleThreadResponse> =>
-    request(settleThreadResponseSchema, `/threads/${threadId}/reopen`, {
-      method: 'POST',
-      body: '{}',
-    }),
-  startSuggestion: (
-    conversationId: string,
-    suggestionId: string,
-  ): Promise<StartSuggestionResponse> =>
-    request(
-      startSuggestionResponseSchema,
-      `/conversations/${conversationId}/thread-suggestions/${suggestionId}/start`,
-      { method: 'POST', body: '{}' },
-    ),
-};
+function createThreadsApi({ request }: PlaceConnection) {
+  return {
+    list: (conversationId: string): Promise<ThreadsResponse> =>
+      request(threadsResponseSchema, `/conversations/${conversationId}/threads`),
+    start: (conversationId: string, threadChatId: string): Promise<ThreadsResponse> =>
+      request(
+        threadsResponseSchema,
+        `/conversations/${conversationId}/threads/${threadChatId}/start`,
+        { method: 'POST', body: '{}' },
+      ),
+    skipCheck: (conversationId: string, threadChatId: string): Promise<ThreadsResponse> =>
+      request(
+        threadsResponseSchema,
+        `/conversations/${conversationId}/threads/${threadChatId}/skip-check`,
+        { method: 'POST', body: '{}' },
+      ),
+    settle: (threadId: string): Promise<SettleThreadResponse> =>
+      request(settleThreadResponseSchema, `/threads/${threadId}/settle`, {
+        method: 'POST',
+        body: '{}',
+      }),
+    reopen: (threadId: string): Promise<SettleThreadResponse> =>
+      request(settleThreadResponseSchema, `/threads/${threadId}/reopen`, {
+        method: 'POST',
+        body: '{}',
+      }),
+    startSuggestion: (
+      conversationId: string,
+      suggestionId: string,
+    ): Promise<StartSuggestionResponse> =>
+      request(
+        startSuggestionResponseSchema,
+        `/conversations/${conversationId}/thread-suggestions/${suggestionId}/start`,
+        { method: 'POST', body: '{}' },
+      ),
+  };
+}
 
-function threadsQuery(parentId: string) {
+type ThreadsApi = ReturnType<typeof createThreadsApi>;
+
+function threadsQuery(threadsApi: ThreadsApi, parentId: string) {
   return {
     queryKey: threadKeys.of(parentId),
     queryFn: () => threadsApi.list(parentId),
@@ -67,11 +73,18 @@ function threadsQuery(parentId: string) {
 }
 
 export function useThreads(parentId: string | null | undefined, enabled = true) {
-  return useQuery({ ...threadsQuery(parentId ?? ''), enabled: enabled && Boolean(parentId) });
+  const threadsApi = usePlaceApi(createThreadsApi);
+  return useQuery({
+    ...threadsQuery(threadsApi, parentId ?? ''),
+    enabled: enabled && Boolean(parentId),
+  });
 }
 
 export function useThreadsOf(parentIds: readonly string[]): ThreadRow[] {
-  const lists = useQueries({ queries: parentIds.map(threadsQuery) });
+  const threadsApi = usePlaceApi(createThreadsApi);
+  const lists = useQueries({
+    queries: parentIds.map((parentId) => threadsQuery(threadsApi, parentId)),
+  });
   return lists.flatMap((list) => list.data ?? []);
 }
 
@@ -87,6 +100,7 @@ export function useThreadStatus(
 
 export function useStartAnyway(parentId: string) {
   const client = useQueryClient();
+  const threadsApi = usePlaceApi(createThreadsApi);
   return useMutation({
     mutationFn: (threadChatId: string) => threadsApi.start(parentId, threadChatId),
     onSuccess: (response) => client.setQueryData(threadKeys.of(parentId), response),
@@ -95,6 +109,7 @@ export function useStartAnyway(parentId: string) {
 
 export function useSkipCheck(parentId: string) {
   const client = useQueryClient();
+  const threadsApi = usePlaceApi(createThreadsApi);
   return useMutation({
     mutationFn: (threadChatId: string) => threadsApi.skipCheck(parentId, threadChatId),
     onSuccess: (response) => client.setQueryData(threadKeys.of(parentId), response),
@@ -119,6 +134,7 @@ function showSettled(client: QueryClient, { parentId, thread }: SettleThreadResp
 
 export function useSettleThread() {
   const client = useQueryClient();
+  const threadsApi = usePlaceApi(createThreadsApi);
   return useMutation({
     mutationFn: (threadId: string) => threadsApi.settle(threadId),
     onSuccess: (response) => showSettled(client, response),
@@ -127,6 +143,7 @@ export function useSettleThread() {
 
 export function useReopenThread() {
   const client = useQueryClient();
+  const threadsApi = usePlaceApi(createThreadsApi);
   return useMutation({
     mutationFn: (threadId: string) => threadsApi.reopen(threadId),
     onSuccess: (response) => showSettled(client, response),
@@ -135,6 +152,7 @@ export function useReopenThread() {
 
 export function useStartSuggestion(campChatId: string) {
   const client = useQueryClient();
+  const threadsApi = usePlaceApi(createThreadsApi);
   return useMutation({
     mutationFn: (suggestionId: string) => threadsApi.startSuggestion(campChatId, suggestionId),
     onSettled: async () => {

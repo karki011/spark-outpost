@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ProviderCardsView } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi, type Api } from '../api/client.ts';
 import { modelCardsKey } from '../api/model-cards.ts';
 import { SpinnerIcon, WarnIcon } from '../ui/icons.tsx';
 import { CHECK_FAILED, CHECKING_LABEL, CHECK_LABEL, checkResult } from './model-check.ts';
 
-async function failedLabels(providers: readonly ProviderCardsView[]): Promise<string[]> {
+async function failedLabels(api: Api, providers: readonly ProviderCardsView[]): Promise<string[]> {
   const results = await Promise.allSettled(
     providers.map((view) => api.getCapabilities(view.provider.provider, true)),
   );
@@ -15,11 +15,12 @@ async function failedLabels(providers: readonly ProviderCardsView[]): Promise<st
 }
 
 export function useCheckModels(providers: readonly ProviderCardsView[]) {
+  const api = useApi();
   const queryClient = useQueryClient();
   const connected = providers.filter((view) => view.connected);
   const check = useMutation({
     mutationFn: async () => {
-      const failed = await failedLabels(connected);
+      const failed = await failedLabels(api, connected);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: modelCardsKey }),
         queryClient.invalidateQueries({ queryKey: queryKeys.allCapabilities }),

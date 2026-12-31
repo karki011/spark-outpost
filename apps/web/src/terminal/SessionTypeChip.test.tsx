@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SessionTypeChip } from './SessionTypeChip.tsx';
 
-vi.mock('../phone/use-remote-client.ts', () => ({ useRemoteClient: () => ({ remote: false }) }));
+vi.mock('../phone/use-pane-remote.ts', () => ({ usePaneRemote: () => ({ remote: false }) }));
 
 function onDesktop(platform: string): void {
   vi.stubGlobal('sparkDesktop', { platform });

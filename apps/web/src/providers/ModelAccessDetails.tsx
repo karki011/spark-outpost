@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ProviderAccess, ProviderId } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../api/client.ts';
 import { Detail } from './Detail.tsx';
 
 export function modelCountText(access: ProviderAccess): string {
@@ -14,8 +14,9 @@ export function modelCountText(access: ProviderAccess): string {
 }
 
 export function ModelAccessDetails({ provider }: { provider: ProviderId }) {
+  const api = useApi();
   const capabilities = useQuery({
-    ...capabilitiesQuery(provider),
+    ...capabilitiesQuery(provider, api),
     staleTime: CAPABILITIES_STALE_MS,
     retry: false,
   });

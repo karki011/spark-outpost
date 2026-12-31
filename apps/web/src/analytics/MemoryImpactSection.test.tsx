@@ -3,8 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { phoneKeys } from '../phone/phone-api.ts';
-import { analyticsApi } from './analytics-api.ts';
+import { createAnalyticsApi } from './analytics-api.ts';
 import { MemoryImpactSection } from './MemoryImpactSection.tsx';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const analyticsApi = apiFor(LOCAL_CONNECTION, createAnalyticsApi);
 
 function openSection(remote: boolean) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

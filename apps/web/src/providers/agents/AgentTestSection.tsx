@@ -4,7 +4,8 @@ import {
   type CustomAgent,
   type CustomAgentAuthMethod,
 } from '@spark-outpost/contracts';
-import { customAgentsApi } from '../../api/custom-agents.ts';
+import { createCustomAgentsApi } from '../../api/custom-agents.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { TerminalPanel } from '../../terminal/TerminalPanel.tsx';
 import { CheckIcon, WarnIcon, XIcon } from '../../ui/icons.tsx';
 import { failedTest, needsSignIn, offerLine } from './agent-status.ts';
@@ -63,6 +64,7 @@ function SignInLine({ agent, onSignIn }: SignInLineProps) {
 }
 
 export function AgentTestSection({ agent, actions, onStartChat }: AgentTestSectionProps) {
+  const customAgentsApi = usePlaceApi(createCustomAgentsApi);
   const [terminal, setTerminal] = useState<string | null>(null);
   const testing = actions.test.isPending;
   const signingIn = actions.signIn.isPending;

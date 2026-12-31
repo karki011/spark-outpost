@@ -2,7 +2,8 @@ import '../history/history.css';
 import '../learned.css';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { memoryLearningApi, memoryLearningKey } from '../../api/memory-learning.ts';
+import { createMemoryLearningApi, memoryLearningKey } from '../../api/memory-learning.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { LearnedLine } from '../LearnedLine.tsx';
 import {
   LEARNED_FULL,
@@ -43,6 +44,7 @@ export function MemoryLearning({ onOpenChat }: { onOpenChat: (conversationId: st
   const [said, setSaid] = useState('');
   const state = useMemoryLearning();
   useRefreshAfterReview();
+  const memoryLearningApi = usePlaceApi(createMemoryLearningApi);
   const set = useLearningChange(memoryLearningApi.set);
   const removeAll = useLearningChange(memoryLearningApi.removeAll);
   const data = state.data;

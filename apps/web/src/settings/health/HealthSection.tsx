@@ -1,6 +1,6 @@
 import './health.css';
 import { useId } from 'react';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { CheckIcon, InfoIcon, SpinnerIcon, WarnIcon } from '../../ui/icons.tsx';
 import { requestSettingFocus } from '../setting-focus.ts';
 import { requestSettings } from '../settings-request.ts';
@@ -135,7 +135,7 @@ function HealthReport({ onOpenChat }: OpenChat) {
 }
 
 export function HealthSection({ onOpenChat }: OpenChat) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   return (
     <>
       {remote ? (

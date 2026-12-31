@@ -1,4 +1,5 @@
 import { VoiceService } from './ReplyVoice.tsx';
+import { useApi } from '../api/client.ts';
 import { jevConnected } from '../api/setup.ts';
 import type { ReactNode } from 'react';
 import type { RemoteSwitch, SetupState } from '@spark-outpost/contracts';
@@ -111,6 +112,7 @@ interface ProvidersBodyProps {
 }
 
 function ProvidersBody({ setup, onOpenChat }: ProvidersBodyProps) {
+  const api = useApi();
   const routedProvider = useRoutedProvider();
   const routedAgent = useRoutedAgent();
   return (
@@ -123,7 +125,7 @@ function ProvidersBody({ setup, onOpenChat }: ProvidersBodyProps) {
       onOpenChange={routeToProvider}
       openAgentId={routedAgent}
       onOpenAgent={routeToAgent}
-      onStartChat={async (agentId) => onOpenChat(await startAgentChat(agentId))}
+      onStartChat={async (agentId) => onOpenChat(await startAgentChat(api, agentId))}
     />
   );
 }

@@ -5,7 +5,7 @@ import { BetaBadge } from '../desktop/BetaBadge.tsx';
 import { sparkDesktop } from '../desktop/desktop-bridge.ts';
 import { FullDiskAccess } from '../settings/FullDiskAccess.tsx';
 import { SettingRow } from '../settings/SettingRow.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { exportDiagnostics, outcomeText } from './export-diagnostics.ts';
 import { FeedbackForm } from './FeedbackForm.tsx';
 import { HEARTBEAT_LABEL, HeartbeatSetting } from './HeartbeatSetting.tsx';
@@ -119,7 +119,7 @@ function useHelpInfo(): { desktop: boolean; info: DesktopHelpInfo | null } {
 
 export function HelpSection() {
   const { desktop, info } = useHelpInfo();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   return (
     <>
       <p className="lede">

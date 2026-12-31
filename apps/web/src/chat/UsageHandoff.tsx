@@ -1,4 +1,4 @@
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import {
@@ -7,13 +7,15 @@ import {
   type HandoffAction,
   type Run,
 } from '@spark-outpost/contracts';
-import { request, queryKeys } from '../api/client.ts';
+import { queryKeys } from '../api/client.ts';
+import { usePlaceConnection } from '../places/PlaceScope.tsx';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 import './usage-handoff.css';
 
 export function UsageHandoff({ run, chat }: { run: Run; chat: string }) {
   const client = useQueryClient();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
+  const { request } = usePlaceConnection();
   const path = '/runs/' + run.id + '/usage-handoff';
   const active = run.status === 'running';
   const info = useQuery({

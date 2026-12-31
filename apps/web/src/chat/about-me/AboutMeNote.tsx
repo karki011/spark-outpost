@@ -2,8 +2,9 @@ import './about-me-note.css';
 import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AboutMeActivity, AboutMeNote as StoredNote } from '@spark-outpost/contracts';
-import { aboutMeApi, aboutMeKey } from '../../api/about-me.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { aboutMeKey, createAboutMeApi } from '../../api/about-me.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { useAboutMe, useAboutMeChange } from '../../memory/about-me/use-about-me.ts';
 import { openMemoryPage } from '../../memory/memory-route.ts';
 import { BookIcon, WarnIcon } from '../../ui/icons.tsx';
@@ -34,6 +35,7 @@ interface RememberedNoteProps {
 function RememberedNote({ lineId, text, canAct }: RememberedNoteProps) {
   const note = useRef<HTMLParagraphElement>(null);
   const view = useAboutMe(canAct);
+  const aboutMeApi = usePlaceApi(createAboutMeApi);
   const undo = useAboutMeChange((id: string) => aboutMeApi.remove(id, false));
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -82,7 +84,7 @@ export function storedAboutMeNote(
 }
 
 export function AboutMeNote({ note }: { note: AboutMeActivity | null }) {
-  const { remote, session } = useRemoteClient();
+  const { remote, session } = usePaneRemote();
   if (!note) return null;
   const canAct = session !== undefined && !remote;
   if ('full' in note) return <FullNote canAct={canAct} />;

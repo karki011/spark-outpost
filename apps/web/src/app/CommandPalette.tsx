@@ -1,4 +1,4 @@
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +9,8 @@ import {
   type GithubInbox,
   type TicketInbox,
 } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useLockAction } from '../app-lock/use-lock-action.ts';
 import { ChatFace } from '../brand/ChatFace.tsx';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
@@ -64,6 +65,8 @@ interface Command {
   disabled?: boolean;
 }
 function useCommands(text: string) {
+  const api = useApi();
+  const assistantApi = usePlaceApi(createAssistantApi);
   const client = useQueryClient();
   const nav = useNavigation();
   const [pinFailed, setPinFailed] = useState('');

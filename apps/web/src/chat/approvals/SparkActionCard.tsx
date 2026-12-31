@@ -17,7 +17,7 @@ import {
   type ApprovalOption,
   type SparkAction,
 } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { useAssistantSpeaker } from '../../api/assistant-identity.ts';
 import { formatBytes } from '../../api/attachments.ts';
 import { ClockIcon, WarnIcon } from '../../ui/icons.tsx';
@@ -52,6 +52,7 @@ import { WorkflowControlFacts } from './WorkflowControlFacts.tsx';
 import { PluginEditFacts, pluginsByline, pluginsNote } from './PluginEditFacts.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { SetupFacts } from '../../setup-drafts/SetupFacts.tsx';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -356,6 +357,7 @@ export function SparkActionCard({
   const [draft, setDraft] = useState(() => draftOf(action));
   const plan = useThreadsPlanDraft();
   const place = useCardPlace(approval);
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const decide = useMutation({
     mutationFn: async (optionId: string) => {
       const allowing = approval.options.some(

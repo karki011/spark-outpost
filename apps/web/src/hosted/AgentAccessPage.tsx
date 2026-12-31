@@ -3,13 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AgentToken, AgentTokenList } from '@spark-outpost/contracts';
 import { DisconnectDialog } from '../connectors/DisconnectDialog.tsx';
 import { CheckIcon, ClockIcon } from '../ui/icons.tsx';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { relativeTime } from '../ui/relative-time.ts';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
-import { agentTokenKeys, agentTokensApi } from './agent-tokens-api.ts';
+import { agentTokenKeys, createAgentTokensApi } from './agent-tokens-api.ts';
 import { AgentTokenDialog, SCOPE_WORDS, type AgentRepository } from './AgentTokenDialog.tsx';
-import { hostedRunApi, hostedRunKeys } from './hosted-run-api.ts';
+import { createHostedRunApi, hostedRunKeys } from './hosted-run-api.ts';
 
 type Editing = { kind: 'create' } | { kind: 'revoke'; token: AgentToken } | null;
 
@@ -79,6 +80,8 @@ function TokenRow({
 export function AgentAccessPage() {
   const client = useQueryClient();
   const now = useMinuteClock();
+  const agentTokensApi = usePlaceApi(createAgentTokensApi);
+  const hostedRunApi = usePlaceApi(createHostedRunApi);
   const tokens = useQuery({ queryKey: agentTokenKeys.all, queryFn: agentTokensApi.list });
   const options = useQuery({ queryKey: hostedRunKeys.options, queryFn: hostedRunApi.options });
   const createRef = useRef<HTMLButtonElement>(null);

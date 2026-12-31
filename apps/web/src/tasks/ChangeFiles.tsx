@@ -6,9 +6,9 @@ import {
   type PrWatch,
   type PullFiles,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
 import { Counts, FileChangeList, splitPath } from '../chat/changes/FileChangeList.tsx';
-import { diffApi, diffKeys, FILE_PAGE_SIZE } from '../diff/diff-api.ts';
+import { createDiffApi, diffKeys, FILE_PAGE_SIZE } from '../diff/diff-api.ts';
+import { usePlaceApi, usePlaceConnection } from '../places/PlaceScope.tsx';
 import { useDebouncedValue } from '../ui/use-debounced-value.ts';
 import { Disclosure } from '../ui/Disclosure.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
@@ -93,6 +93,7 @@ export function LocalFiles({ taskId, version }: { taskId: string; version: strin
   const [filter, setFilter] = useState('');
   const q = useDebouncedValue(filter.trim(), 150);
   const params = { version, q, runs: null, page };
+  const diffApi = usePlaceApi(createDiffApi);
   const query = useQuery({
     queryKey: diffKeys.page(taskId, params),
     queryFn: () => diffApi.page(taskId, params),
@@ -172,6 +173,7 @@ function Patches({ files }: { files: PullFiles['files'] }) {
 }
 
 export function PullFilesPane({ watch }: { watch: PrWatch }) {
+  const { request } = usePlaceConnection();
   const query = useQuery({
     queryKey: ['watch-files', watch.conversationId, watch.id, watch.headSha],
     queryFn: () =>

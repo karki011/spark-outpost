@@ -1,9 +1,11 @@
 import '../composer/unusable-model.css';
 import { useQuery } from '@tanstack/react-query';
 import { pushActivityTitle, pushNoticesSchema, type PushNotice } from '@spark-outpost/contracts';
-import { queryKeys, request } from '../../api/client.ts';
+import { queryKeys } from '../../api/client.ts';
+import { usePlaceConnection } from '../../places/PlaceScope.tsx';
+import type { PlaceConnection } from '../../places/place.ts';
 
-const pushesQuery = (conversationId: string) => ({
+const pushesQuery = ({ request }: PlaceConnection, conversationId: string) => ({
   queryKey: [...queryKeys.conversation(conversationId), 'pushes'] as const,
   queryFn: () => request(pushNoticesSchema, `/conversations/${conversationId}/pushes`),
 });
@@ -18,8 +20,9 @@ function stopped(pushes: readonly PushNotice[], runIds: readonly string[]): Push
 }
 
 export function PushNotices({ conversationId, runIds }: PushNoticesProps) {
+  const connection = usePlaceConnection();
   const pushes = useQuery({
-    ...pushesQuery(conversationId),
+    ...pushesQuery(connection, conversationId),
     select: (list) => stopped(list.pushes, runIds),
     notifyOnChangeProps: ['data'],
   });

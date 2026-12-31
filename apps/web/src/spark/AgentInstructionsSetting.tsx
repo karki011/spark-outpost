@@ -1,8 +1,9 @@
 import { useId, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Profile } from '@spark-outpost/contracts';
-import { setupApi, setupKey } from '../api/setup.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useSettingFocus } from '../settings/setting-focus.ts';
 import { hostWords } from '../desktop/host-words.ts';
 
@@ -11,8 +12,9 @@ export const INSTRUCTIONS_LABEL = 'Custom instructions';
 export function AgentInstructionsSetting({ profile }: { profile: Profile }) {
   const id = useId();
   const fileId = useId();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const client = useQueryClient();
+  const setupApi = usePlaceApi(createSetupApi);
   const [text, setText] = useState(profile.agentInstructions ?? '');
   const [file, setFile] = useState(profile.agentInstructionsFile ?? '');
   const [fileOpen, setFileOpen] = useState(Boolean(profile.agentInstructionsFile));

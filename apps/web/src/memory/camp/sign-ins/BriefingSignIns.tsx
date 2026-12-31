@@ -3,7 +3,8 @@ import './briefing-sign-ins.css';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { SIGN_INS_NEED_APP, type SavedSignIn } from '@spark-outpost/contracts';
-import { signInKeys, signInsApi } from '../../../api/sign-ins.ts';
+import { createSignInsApi, signInKeys } from '../../../api/sign-ins.ts';
+import { usePlaceApi } from '../../../places/PlaceScope.tsx';
 import { desktopBrowser } from '../../../desktop/desktop-bridge.ts';
 import { DocLink } from '../../../ui/DocLink.tsx';
 import { SignInForm, type SignInCamp } from './SignInForm.tsx';
@@ -18,6 +19,7 @@ const sentenceId = (id: string) => `camp-sign-in-${id}`;
 
 function AddThisSite({ camp, signIn }: { camp: SignInCamp; signIn: SavedSignIn }) {
   const queryClient = useQueryClient();
+  const signInsApi = usePlaceApi(createSignInsApi);
   const add = useMutation({
     mutationFn: (site: string) => signInsApi.update(camp.id, signIn.id, withSite(signIn, site)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: signInKeys.project(camp.id) }),
@@ -85,6 +87,7 @@ function Sentence({ signIn, open, onToggle }: SentenceProps) {
 export function BriefingSignIns({ camp }: { camp: SignInCamp }) {
   const [editing, setEditing] = useState<Editing>(null);
   const available = desktopBrowser() !== null;
+  const signInsApi = usePlaceApi(createSignInsApi);
   const query = useQuery({
     queryKey: signInKeys.project(camp.id),
     queryFn: () => signInsApi.list(camp.id),

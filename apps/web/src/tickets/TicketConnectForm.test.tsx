@@ -3,8 +3,12 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { SetupDrafts } from '@spark-outpost/contracts';
-import { setupDraftsApi } from '../setup-drafts/setup-drafts-api.ts';
+import { createSetupDraftsApi } from '../setup-drafts/setup-drafts-api.ts';
 import { TicketConnectForm } from './TicketConnectForm.tsx';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const setupDraftsApi = apiFor(LOCAL_CONNECTION, createSetupDraftsApi);
 
 afterEach(() => {
   cleanup();

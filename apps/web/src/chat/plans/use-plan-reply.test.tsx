@@ -4,13 +4,17 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { Approval } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { approval as command } from '../approvals/test-approval.ts';
 import { useApprovalAnswer } from '../approvals/use-approval-answer.ts';
 import { StatusContext } from '../status/status-context.ts';
 import { createStatusStore } from '../status/status-store.ts';
 import { PlanReviewContext } from './plan-review.ts';
 import { usePlanReply } from './use-plan-reply.ts';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const approvalsApi = apiFor(LOCAL_CONNECTION, createApprovalsApi);
 
 const plan: Approval = {
   ...command,

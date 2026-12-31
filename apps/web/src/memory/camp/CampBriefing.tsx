@@ -6,7 +6,8 @@ import {
   type CampFoundChoice,
 } from '@spark-outpost/contracts';
 import { ApiError } from '../../api/client.ts';
-import { campMemoryApi } from '../../api/camp-memory.ts';
+import { createCampMemoryApi } from '../../api/camp-memory.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { countLabel } from '../../ui/count-label.ts';
 import { AskIcon, BackIcon } from '../../ui/icons.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
@@ -32,6 +33,7 @@ function savedWords({ added, known }: SavedLines): string {
 const backToMemory = () => showCampBriefing(null);
 
 function Found({ view, onSaid }: { view: CampBriefingView; onSaid: (words: string) => void }) {
+  const campMemoryApi = usePlaceApi(createCampMemoryApi);
   const choose = useBriefingChange(
     view.campId,
     (choice: CampFoundChoice) => campMemoryApi.choose(view.campId, choice),
@@ -106,6 +108,7 @@ function Document({ view }: { view: CampBriefingView }) {
     decided(words, next ? suggestedId(next.id) : addId);
   };
 
+  const campMemoryApi = usePlaceApi(createCampMemoryApi);
   const remove = useBriefingChange(
     campId,
     (lineId: string) => campMemoryApi.remove(campId, lineId),

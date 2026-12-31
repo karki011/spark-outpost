@@ -11,7 +11,8 @@ import {
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
-import { projectKeys, projectsApi } from '../../../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../../../api/projects.ts';
+import { usePlaceApi } from '../../../places/PlaceScope.tsx';
 import { BlobScout } from '../../../brand/BlobScout.tsx';
 import { useChatOnScreen } from '../../../conversations/on-screen.ts';
 import { CopyIcon } from '../../../ui/icons.tsx';
@@ -56,6 +57,7 @@ interface FileBodyProps {
 }
 
 export function FileBody({ file, view, loading }: FileBodyProps) {
+  const projectsApi = usePlaceApi(createProjectsApi);
   const content = useQuery({
     queryKey: projectKeys.file(file.projectId, file.path),
     queryFn: () => projectsApi.file(file.projectId, file.path),
@@ -104,6 +106,7 @@ export function FileBody({ file, view, loading }: FileBodyProps) {
 }
 
 function CopyFile({ file }: { file: OpenFile }) {
+  const projectsApi = usePlaceApi(createProjectsApi);
   const content = useQuery({
     queryKey: projectKeys.file(file.projectId, file.path),
     queryFn: () => projectsApi.file(file.projectId, file.path),

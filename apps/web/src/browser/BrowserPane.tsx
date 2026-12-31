@@ -8,8 +8,10 @@ import {
   type RefObject,
 } from 'react';
 import type { BrowserPaneTab, BrowserShortcut } from '@spark-outpost/contracts';
+import { createApprovalsApi } from '../api/approvals.ts';
 import { usePaneFocused } from '../chat/split/chat-pane.ts';
 import { desktopBrowser } from '../desktop/desktop-bridge.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ExternalLinkIcon } from '../ui/icons.tsx';
 import {
   DevtoolsIcon,
@@ -116,7 +118,7 @@ export function BrowserPane({
   setWidth = null,
 }: BrowserPaneProps) {
   const { chatId } = home;
-  const commands = chatPaneCommands(chatId);
+  const commands = chatPaneCommands(usePlaceApi(createApprovalsApi), chatId);
   const browser = useChatBrowser(chatId);
   const view = useRef<HTMLDivElement>(null);
   const section = useRef<HTMLElement>(null);

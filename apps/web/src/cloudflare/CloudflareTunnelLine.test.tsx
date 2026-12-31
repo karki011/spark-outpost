@@ -3,8 +3,12 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CloudflareReach } from '@spark-outpost/contracts';
-import { cloudflareApi } from './cloudflare-api.ts';
+import { createCloudflareApi } from './cloudflare-api.ts';
 import { CloudflareTunnelLine, TUNNEL_KEPT } from './CloudflareTunnelLine.tsx';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const cloudflareApi = apiFor(LOCAL_CONNECTION, createCloudflareApi);
 
 const REACH: CloudflareReach = {
   available: true,

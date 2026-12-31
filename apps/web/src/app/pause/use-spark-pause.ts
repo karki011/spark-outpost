@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { sparkPauseApi, sparkPauseKey } from './spark-pause-api.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { createSparkPauseApi, sparkPauseKey } from './spark-pause-api.ts';
 
 export interface SparkPauseControl {
   paused: boolean;
@@ -8,11 +9,13 @@ export interface SparkPauseControl {
 }
 
 export function useSparkPaused(): boolean {
+  const sparkPauseApi = usePlaceApi(createSparkPauseApi);
   const state = useQuery({ queryKey: sparkPauseKey, queryFn: sparkPauseApi.get });
   return (state.data?.pausedAt ?? null) !== null;
 }
 
 export function useSparkPause(): SparkPauseControl {
+  const sparkPauseApi = usePlaceApi(createSparkPauseApi);
   const queryClient = useQueryClient();
   const paused = useSparkPaused();
   const change = useMutation({

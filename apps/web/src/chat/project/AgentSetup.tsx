@@ -13,7 +13,7 @@ import {
   useAgentConfigChange,
   type AgentConfigChange,
 } from './use-agent-config.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { useOpenFile } from './file-sheet/FileSheet.tsx';
 import { LoadingBlob } from '../../ui/loading/LoadingBlob.tsx';
 
@@ -100,7 +100,7 @@ export function AgentSetup({ repos, labelled = false }: { repos: Project[]; labe
   const prompt = config.data ? trustPrompt(config.data) : null;
   const shownConfig = useAgentConfig(shown.id);
   const trustChange = useAgentConfigChange(primary.id);
-  const { allows } = useRemoteClient();
+  const { allows } = usePaneRemote();
   const openFile = useOpenFile();
   useFocusTrap(panelRef, open, shownConfig.data !== undefined);
   const openForPrimary = () => {

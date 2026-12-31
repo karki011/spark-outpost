@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { holdsToConfirm, SPARK_ACTION_OPTION, type Approval } from '@spark-outpost/contracts';
-import { approvalsApi } from '../api/approvals.ts';
+import { createApprovalsApi } from '../api/approvals.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { SparkJobFacts } from '../chat/approvals/SparkJobFacts.tsx';
 import { WorkflowControlFacts } from '../chat/approvals/WorkflowControlFacts.tsx';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 function outcome(approval: Approval): string {
   if (approval.status !== 'allowed' || approval.decisionOptionId === SPARK_ACTION_OPTION.decline) {
@@ -45,6 +46,7 @@ interface AskCardProps {
 
 export function AskCard({ approval, conversationId, onOpen }: AskCardProps) {
   const queryClient = useQueryClient();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const decide = useMutation({
     mutationFn: (optionId: string) =>
       approvalsApi.decide(approval.id, {

@@ -3,9 +3,10 @@ import { useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Project } from '@spark-outpost/contracts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
 import { FolderDialog } from '../chat/project/FolderDialog.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import type { PickerAction } from '../ui/ChoicePicker.tsx';
 import { defaultFolderPath, folderActions, type FolderPlace } from './add-folder.ts';
 import { NotGitDialog } from './NotGitDialog.tsx';
@@ -59,7 +60,8 @@ function focusBack(opener: Opener): void {
 
 export function useAddFolder({ onAdded, inline = false }: AddFolderOptions): AddFolder {
   const queryClient = useQueryClient();
-  const { remote, allows } = useRemoteClient();
+  const projectsApi = usePlaceApi(createProjectsApi);
+  const { remote, allows } = usePaneRemote();
   const allowed = allows('projects');
   const place: FolderPlace = remote ? 'remote' : 'this-mac';
   const [dialog, setDialog] = useState<OpenDialog | null>(null);

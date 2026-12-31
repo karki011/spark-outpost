@@ -1,11 +1,13 @@
 import { useQueries } from '@tanstack/react-query';
 import type { AuditRunSummary, ChainVerification } from '@spark-outpost/contracts';
 import { ShieldIcon } from '../ui/icons.tsx';
-import { auditApi, auditKeys } from './audit-api.ts';
+import { createAuditApi, auditKeys } from './audit-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 export type ChainChecks = ReadonlyMap<string, ChainVerification>;
 
 export function useChainChecks(runs: readonly AuditRunSummary[]): ChainChecks {
+  const auditApi = usePlaceApi(createAuditApi);
   const logged = runs.filter((run) => run.logEntries > 0);
   return useQueries({
     queries: logged.map((run) => ({

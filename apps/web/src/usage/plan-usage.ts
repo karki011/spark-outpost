@@ -10,7 +10,7 @@ import {
   type PlanUsage,
   type PlanWindow,
 } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 
 export const NEAR_LIMIT = HANDOFF_PERCENT;
@@ -65,6 +65,7 @@ export function asOfText(plan: ShownPlan): string {
 
 export function usePlanUsage(providers?: readonly string[]): { plans: ShownPlan[]; now: Date } {
   const now = useMinuteClock();
+  const api = useApi();
   const query = useQuery({ queryKey: queryKeys.planUsage, queryFn: api.getPlanUsage });
   const plans = (query.data?.plans ?? [])
     .filter((plan) => !providers || providers.includes(plan.provider))

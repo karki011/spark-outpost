@@ -23,7 +23,8 @@ import {
   type ContextReading,
 } from '../../usage/format.ts';
 import '../../usage/usage.css';
-import { setupApi, setupKey } from '../../api/setup.ts';
+import { createSetupApi, setupKey } from '../../api/setup.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { CacheBadgeGlyph, CacheRow, useRingCache } from '../../usage/RingCache.tsx';
 import type { CacheBadge } from '../../usage/cache-badge.ts';
 import { rewriteCost } from '../../usage/cache-view.ts';
@@ -54,6 +55,7 @@ interface RingSettings extends CompactionThresholds {
 }
 
 function useThresholds(): RingSettings {
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const profile = setup.data?.profile;
   if (!profile)

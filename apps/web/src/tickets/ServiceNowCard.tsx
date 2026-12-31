@@ -19,7 +19,8 @@ import { SettingRow } from '../settings/SettingRow.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { jiraSiteHost } from './jira-site.ts';
 import { TicketConnectForm } from './TicketConnectForm.tsx';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 
 export const SERVICENOW_DESCRIPTION =
   'Incidents, requests and changes in your tickets inbox, and for agents: search, read and update.';
@@ -49,6 +50,7 @@ function typeLine(id: ServiceNowTypeId, type: ServiceNowType): string {
 }
 
 function useSettings() {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: UpdateTicketSettingsRequest) =>
@@ -125,6 +127,7 @@ function InboxScopeRow({
 }
 
 function ConnectedBody({ connection }: { connection: TicketConnection }) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   const save = useSettings();
   const remove = useMutation({
@@ -186,6 +189,7 @@ interface ServiceNowCardProps {
 }
 
 export function ServiceNowCard({ icon, open, onToggle }: ServiceNowCardProps) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const status = useQuery({ queryKey: ticketKeys.connections, queryFn: ticketsApi.connections });
   const connection =
     status.data?.connections.find((entry) => entry.source === 'servicenow' && entry.keySaved) ??

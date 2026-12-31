@@ -5,7 +5,7 @@ import {
   type BuilderChat,
   type CrewDraft,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 const post = (body: unknown): RequestInit => ({ method: 'POST', body: JSON.stringify(body) });
 
@@ -20,13 +20,15 @@ export const builderKeys = {
   drafts: ['crew-drafts'] as const,
 };
 
-export const builderApi = {
-  current: async (id: string | null, sparkId: string | null): Promise<BuilderChat | null> =>
-    (await request(currentBuilderChatSchema, `/crew/builder${builderQuery(id, sparkId)}`)).chat,
-  start: (id: string, sparkId: string | null): Promise<BuilderChat> =>
-    request(builderChatSchema, '/crew/builder', post(sparkId ? { id, sparkId } : { id })),
-  done: (id: string): Promise<BuilderChat> =>
-    request(builderChatSchema, `/crew/builder/${id}/done`, post({})),
-  drafts: async (): Promise<CrewDraft[]> =>
-    (await request(crewDraftsSchema, '/crew/drafts')).drafts,
-};
+export function createBuilderApi({ request }: PlaceConnection) {
+  return {
+    current: async (id: string | null, sparkId: string | null): Promise<BuilderChat | null> =>
+      (await request(currentBuilderChatSchema, `/crew/builder${builderQuery(id, sparkId)}`)).chat,
+    start: (id: string, sparkId: string | null): Promise<BuilderChat> =>
+      request(builderChatSchema, '/crew/builder', post(sparkId ? { id, sparkId } : { id })),
+    done: (id: string): Promise<BuilderChat> =>
+      request(builderChatSchema, `/crew/builder/${id}/done`, post({})),
+    drafts: async (): Promise<CrewDraft[]> =>
+      (await request(crewDraftsSchema, '/crew/drafts')).drafts,
+  };
+}

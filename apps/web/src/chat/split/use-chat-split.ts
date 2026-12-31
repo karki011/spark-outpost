@@ -18,18 +18,19 @@ import {
   type PaneSide,
   unlistedChats,
 } from './chat-split.ts';
-import { api } from '../../api/client.ts';
+import { useApi } from '../../api/client.ts';
 
 export interface ChatSplitControl {
   primary: string | null;
   secondary: string | null;
+  places: Record<PaneSide, string>;
   restored: boolean;
   focus: PaneSide;
   ratio: number;
   canSplit: boolean;
-  show(id: string): void;
+  show(id: string, place?: string): void;
   showIfEmpty(id: string): void;
-  openBeside(id: string, current: string | null): void;
+  openBeside(id: string, current: string | null, place?: string): void;
   openThread(threadId: string, parentId: string): void;
   close(side: PaneSide): void;
   expand(side: PaneSide): void;
@@ -39,6 +40,7 @@ export interface ChatSplitControl {
 }
 
 export function useChatSplit(chats: readonly ConversationSummary[] | undefined): ChatSplitControl {
+  const api = useApi();
   const [split, setSplit] = useState<ChatSplit>(readSavedSplit);
   const latest = useRef(split);
   const listed = useRef(chats);
@@ -67,7 +69,7 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
         })
         .catch(() => undefined);
     }
-  }, [unchecked]);
+  }, [unchecked, api]);
 
   useEffect(() => saveSplit(split), [split]);
 
@@ -78,17 +80,17 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
     [restored],
   );
   const show = useCallback(
-    (id: string) => {
+    (id: string, place?: string) => {
       pick(id);
-      setSplit((s) => showOverThread(s, id, narrow, listed.current ?? []));
+      setSplit((s) => showOverThread(s, id, narrow, listed.current ?? [], place));
     },
     [narrow, pick],
   );
   const beside = useCallback(
-    (id: string, current: string | null) => {
+    (id: string, current: string | null, place?: string) => {
       if (narrow) return;
       pick(id);
-      setSplit((s) => openBeside(s, id, current));
+      setSplit((s) => openBeside(s, id, current, place));
     },
     [narrow, pick],
   );
@@ -129,6 +131,7 @@ export function useChatSplit(chats: readonly ConversationSummary[] | undefined):
     () => ({
       primary: split.primary,
       secondary,
+      places: split.places,
       restored,
       focus: secondary === null ? 'primary' : split.focus,
       ratio: split.ratio,

@@ -15,9 +15,10 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { invalidateLiveSoon } from '../app/live/invalidate-live.ts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { DiffChip } from '../diff/DiffChip.tsx';
 import { DiffDrawerHost, useDiffDrawer } from '../diff/DiffDrawerHost.tsx';
 import { AuditDialog } from '../audit/AuditDialog.tsx';
@@ -31,7 +32,7 @@ import { useArtifactPane } from './artifacts/artifact-pane-store.ts';
 import { artifactTab } from './artifacts/artifact-tab.tsx';
 import { useBrowserInput } from '../browser/use-browser-input.ts';
 import { TerminalDock } from '../terminal/dock/TerminalDock.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { PanelOpenContext } from '../tasks/panel-open.ts';
 import { useTaskPanel } from '../tasks/work-panel-state.ts';
 import type { WorkTab } from '../tasks/work-tabs.ts';
@@ -85,7 +86,7 @@ import { NativeTerminalWorkspace } from '../terminal/NativeTerminalWorkspace.tsx
 import { TerminalComposer } from '../terminal/TerminalComposer.tsx';
 import { ChatTeammate } from '../teammates/ChatTeammate.tsx';
 import { AssistantReadOnly } from '../settings/assistant/AssistantReadOnly.tsx';
-import { invalidateChatDetail } from '../api/chat-detail.ts';
+import { invalidateChatDetail, useChatDetail } from '../api/chat-detail.ts';
 import { useCloudSend } from '../cloud-chats/use-cloud-send.ts';
 
 const NO_REPOS: string[] = [];
@@ -104,10 +105,9 @@ export function ChatContent({
   draft: ReturnType<typeof useSessionDraft>;
 }) {
   const queryClient = useQueryClient();
-  const detail = useQuery({
-    queryKey: queryKeys.conversation(conversationId),
-    queryFn: () => api.getConversation(conversationId),
-  });
+  const api = useApi();
+  const detail = useChatDetail(conversationId);
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const sparkPaused = useSparkPause().paused;
   const connected = setup.data?.providers.filter((provider) => provider.connection) ?? [];
@@ -156,7 +156,7 @@ export function ChatContent({
     repos.length > 0 && settings && detail.data?.conversation.sessionType !== 'terminal'
       ? (settings.level ?? DEFAULT_INVOLVEMENT_LEVEL)
       : null;
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const browserPane = useBrowserPane(conversationId);
   const artifactPane = useArtifactPane(conversationId);
   const artifactPage = detail.data?.artifactPages?.find(

@@ -17,7 +17,8 @@ import { SettingRow } from '../settings/SettingRow.tsx';
 import { jiraSiteHost } from './jira-site.ts';
 import { TicketConnectForm } from './TicketConnectForm.tsx';
 import { TicketSyncSettings } from './TicketSyncSettings.tsx';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 
 export const ATLASSIAN_DESCRIPTION =
   'Jira tickets in your inbox, and Jira and Confluence for agents: search, read, create, change and delete.';
@@ -49,6 +50,7 @@ function productLine(id: AtlassianProductId, product: AtlassianProduct): string 
 }
 
 function useProductSwitch() {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: UpdateTicketSettingsRequest) => ticketsApi.updateSettings('jira', body),
@@ -89,6 +91,7 @@ function ProductRow({
 }
 
 function ConnectedBody({ connection }: { connection: TicketConnection }) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const queryClient = useQueryClient();
   const save = useProductSwitch();
   const remove = useMutation({
@@ -138,6 +141,7 @@ interface AtlassianCardProps {
 }
 
 export function AtlassianCard({ icon, open, onToggle }: AtlassianCardProps) {
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const status = useQuery({ queryKey: ticketKeys.connections, queryFn: ticketsApi.connections });
   const connection =
     status.data?.connections.find((entry) => entry.source === 'jira' && entry.keySaved) ?? null;

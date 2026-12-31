@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AgentTerminal } from '@spark-outpost/contracts';
-import { agentTerminalKeys, agentTerminalsApi } from '../../api/agent-terminals.ts';
+import { agentTerminalKeys, createAgentTerminalsApi } from '../../api/agent-terminals.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export function useChatAgentTerminals(chatId: string | null) {
+  const agentTerminalsApi = usePlaceApi(createAgentTerminalsApi);
   return useQuery({
     queryKey: agentTerminalKeys.chat(chatId ?? ''),
     queryFn: () => agentTerminalsApi.list(chatId ?? ''),
@@ -18,6 +20,7 @@ export interface AgentTerminalStop {
 }
 
 export function useStopAgentTerminal(chatId: string, terminalId: string): AgentTerminalStop {
+  const agentTerminalsApi = usePlaceApi(createAgentTerminalsApi);
   const queryClient = useQueryClient();
   const key = agentTerminalKeys.chat(chatId);
   const stop = useMutation({

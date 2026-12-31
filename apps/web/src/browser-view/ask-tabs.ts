@@ -1,6 +1,6 @@
 import type { BrowserPageText, BrowserPaneTab, BrowserProfile } from '@spark-outpost/contracts';
 import { uploadAttachment } from '../api/attachments.ts';
-import { queueApi } from '../chat/queue/queue-api.ts';
+import type { createQueueApi } from '../chat/queue/queue-api.ts';
 import { evidence, pageLines } from '../browser/pick-files.ts';
 import { readTabText, type PageRef } from './page-chat.ts';
 import { pageRef } from './page-intents.ts';
@@ -78,6 +78,7 @@ export function tabNote(page: PageRef, read: BrowserPageText): string {
 }
 
 export async function askAboutTabs(
+  queueApi: ReturnType<typeof createQueueApi>,
   assistantId: string,
   id: string,
   question: string,

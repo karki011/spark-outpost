@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { createAssistantApi, assistantKeys } from '../api/assistant.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { providerName } from '@spark-outpost/contracts';
 import { SettingRow } from './SettingRow.tsx';
 import { useCompanionStatus } from '../desktop/use-companion-status.ts';
@@ -242,6 +243,7 @@ function Setup({ status }: { status: VoiceStatus }) {
 }
 
 function PilotProvider({ jev }: { jev: boolean }) {
+  const assistantApi = usePlaceApi(createAssistantApi);
   const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
   const target = assistant.data?.runsOn;
   const label = target

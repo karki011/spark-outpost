@@ -11,11 +11,12 @@ import {
   type ShipResult,
 } from '@spark-outpost/contracts';
 import { queryKeys } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { taskKeys } from '../tasks/task-api.ts';
 import { ticketKeys } from '../tickets/tickets-api.ts';
 import { Segmented } from '../ui/Segmented.tsx';
 import { BranchIcon } from '../ui/icons.tsx';
-import { shipApi, shipKeys } from './ship-api.ts';
+import { createShipApi, shipKeys } from './ship-api.ts';
 
 const MODE_SHORT: Record<ShipMode, string> = {
   commit: 'Commit',
@@ -176,6 +177,7 @@ export function ShipControl({
   useEffect(() => {
     if (result) (buttonRef.current ?? doneRef.current)?.focus();
   }, [result]);
+  const shipApi = usePlaceApi(createShipApi);
   const preview = useQuery({
     queryKey: shipKeys.preview(taskId),
     queryFn: () => shipApi.preview(taskId),

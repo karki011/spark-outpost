@@ -5,7 +5,7 @@ import {
   type ProviderCapabilities,
   type ProviderSetup,
 } from '@spark-outpost/contracts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../../api/client.ts';
 import { useCustomAgents } from '../../api/custom-agents.ts';
 import { agentCapabilities, chosenAgent, customAgentName } from './custom-agent-picker.ts';
 
@@ -21,10 +21,11 @@ export function useChatAgent(
   settings: AgentChoice | null,
   providers: readonly Pick<ProviderSetup, 'id' | 'name'>[] = [],
 ): ChatAgent {
+  const api = useApi();
   const provider = settings?.provider ?? null;
   const custom = provider === 'acp';
   const gated = useQuery({
-    ...capabilitiesQuery(provider && !custom ? provider : 'claude'),
+    ...capabilitiesQuery(provider && !custom ? provider : 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: provider !== null && !custom,
   });

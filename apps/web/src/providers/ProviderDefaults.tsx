@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CAPABILITIES_STALE_MS, api, capabilitiesQuery, queryKeys } from '../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, queryKeys, useApi } from '../api/client.ts';
 import {
   unavailableText,
   type CapabilityOption,
@@ -10,7 +10,8 @@ import {
   type ProviderSetup,
   type UpdateProviderDefaultsRequest,
 } from '@spark-outpost/contracts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import {
   cleanDescription,
   effortNote,
@@ -105,6 +106,7 @@ export function effortOptions(
 
 function ProbeFailed({ provider, error }: { provider: ProviderSetup; error: Error }) {
   const queryClient = useQueryClient();
+  const api = useApi();
   const retry = useMutation({
     mutationFn: () => api.getCapabilities(provider.id, true),
     onSuccess: (capabilities) =>
@@ -134,8 +136,9 @@ interface ProviderDefaultsProps {
 }
 
 function useDefaultChoices(provider: ProviderSetup, connection: ProviderConnection) {
+  const api = useApi();
   const capabilities = useQuery({
-    ...capabilitiesQuery(provider.id),
+    ...capabilitiesQuery(provider.id, api),
     staleTime: CAPABILITIES_STALE_MS,
   });
   const models = modelChoices(connection, capabilities.data);
@@ -162,6 +165,7 @@ export function useDefaultsSummary(provider: ProviderSetup, connection: Provider
 
 export function ProviderDefaults({ provider, connection }: ProviderDefaultsProps) {
   const queryClient = useQueryClient();
+  const setupApi = usePlaceApi(createSetupApi);
   const mutation = useMutation({
     mutationFn: (update: UpdateProviderDefaultsRequest) =>
       setupApi.updateDefaults(provider.id, update),

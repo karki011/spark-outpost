@@ -4,21 +4,32 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BriefStrip } from '../tickets/BriefStrip.tsx';
-import { homeApi } from './home-api.ts';
+import { createHomeApi } from './home-api.ts';
 import { HomeBrief } from './HomeBrief.tsx';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const homeApi = apiFor(LOCAL_CONNECTION, createHomeApi);
 
 const { pending } = vi.hoisted(() => ({
   pending: () => new Promise<never>(() => undefined),
 }));
 
-vi.mock('./home-api.ts', () => ({
-  homeKeys: { digest: ['home', 'digest'] },
-  homeApi: { digest: vi.fn(pending), requestDigest: vi.fn(pending) },
-}));
-vi.mock('../tickets/tickets-api.ts', () => ({
-  ticketKeys: { attentionSettings: ['tickets', 'attention'], inbox: ['tickets', 'inbox'] },
-  ticketsApi: { attentionSettings: vi.fn(pending), updateAttentionSettings: vi.fn(pending) },
-}));
+vi.mock('./home-api.ts', () => {
+  const homeApi = { digest: vi.fn(pending), requestDigest: vi.fn(pending) };
+  return { homeKeys: { digest: ['home', 'digest'] }, homeApi, createHomeApi: () => homeApi };
+});
+vi.mock('../tickets/tickets-api.ts', () => {
+  const ticketsApi = {
+    attentionSettings: vi.fn(pending),
+    updateAttentionSettings: vi.fn(pending),
+  };
+  return {
+    ticketKeys: { attentionSettings: ['tickets', 'attention'], inbox: ['tickets', 'inbox'] },
+    ticketsApi,
+    createTicketsApi: () => ticketsApi,
+  };
+});
 vi.mock('./BriefSection.tsx', () => ({ BriefSection: () => <p>The brief</p> }));
 vi.mock('../spark/use-voice.ts', () => ({ useVoice: () => null }));
 

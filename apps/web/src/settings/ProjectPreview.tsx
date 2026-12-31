@@ -7,7 +7,8 @@ import {
   type PreviewSuggestion,
   type Project,
 } from '@spark-outpost/contracts';
-import { previewApi, previewKeys } from '../api/preview.ts';
+import { createPreviewApi, previewKeys } from '../api/preview.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { projectKeys } from '../api/projects.ts';
 import { SettingRow } from './SettingRow.tsx';
 
@@ -96,6 +97,7 @@ interface FormProps {
 }
 
 function PreviewForm({ project, onDone }: FormProps) {
+  const previewApi = usePlaceApi(createPreviewApi);
   const ids = useId();
   const queryClient = useQueryClient();
   const saved = project.preview ?? null;

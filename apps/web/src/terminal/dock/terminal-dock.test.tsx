@@ -18,8 +18,10 @@ const opened: FakeConnection[] = [];
 const running = new Map<string, string>();
 
 vi.mock('../terminal-api.ts', () => ({
-  createShell: (chatId: string | null) => Promise.resolve({ chatId }),
-  runningCommand: (sessionId: string) => Promise.resolve(running.get(sessionId) ?? null),
+  createTerminalSessionApi: () => ({
+    createShell: (chatId: string | null) => Promise.resolve({ chatId }),
+    runningCommand: (sessionId: string) => Promise.resolve(running.get(sessionId) ?? null),
+  }),
 }));
 
 vi.mock('../terminal-connection.ts', () => ({

@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { agentTerminalLive, type AgentTerminal } from '@spark-outpost/contracts';
-import { agentTerminalKeys, agentTerminalsApi } from '../../api/agent-terminals.ts';
+import { agentTerminalKeys, createAgentTerminalsApi } from '../../api/agent-terminals.ts';
+import { usePlaceApi, usePlaceConnection } from '../../places/PlaceScope.tsx';
 import {
   agentTerminalMark,
   agentTerminalRowState,
@@ -77,6 +78,8 @@ interface AgentTabProps {
 
 function Pane({ chatId, tab, terminalId, shown }: AgentTabProps & { terminalId: string }) {
   const queryClient = useQueryClient();
+  const connection = usePlaceConnection();
+  const agentTerminalsApi = usePlaceApi(createAgentTerminalsApi);
   const screen = useRef<HTMLDivElement>(null);
   const list = useChatAgentTerminals(chatId);
   const terminal = list.data?.find((other) => other.id === terminalId) ?? null;
@@ -109,8 +112,8 @@ function Pane({ chatId, tab, terminalId, shown }: AgentTabProps & { terminalId: 
 
   const wantsView = shown && live && !attached && tab.notice === null;
   useEffect(() => {
-    if (wantsView && screen.current) connectAgentTab(chatId, tab.id, screen.current);
-  }, [wantsView, chatId, tab.id]);
+    if (wantsView && screen.current) connectAgentTab(connection, chatId, tab.id, screen.current);
+  }, [wantsView, connection, chatId, tab.id]);
 
   const blocked = tab.notice !== null;
   useEffect(() => {

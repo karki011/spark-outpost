@@ -7,9 +7,10 @@ import type {
   ProviderSetup,
   SetupState,
 } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from '../../api/assistant.ts';
+import { createAssistantApi, assistantKeys } from '../../api/assistant.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { keepSettingsReply } from '../../api/assistant-cache.ts';
-import { CAPABILITIES_STALE_MS, capabilitiesQuery } from '../../api/client.ts';
+import { CAPABILITIES_STALE_MS, capabilitiesQuery, useApi } from '../../api/client.ts';
 import { effortOptions, modelChoices } from '../../providers/ProviderDefaults.tsx';
 import { ChoicePicker, type PickerChoice } from '../../ui/ChoicePicker.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
@@ -54,6 +55,7 @@ interface SparkAssistantSectionProps {
 }
 
 function useAssistantSave() {
+  const assistantApi = usePlaceApi(createAssistantApi);
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: assistantApi.save,
@@ -66,6 +68,7 @@ function connectedProviders(setup: SetupState): ProviderSetup[] {
 }
 
 export function SparkAssistantSection({ setup, onOpenChat }: SparkAssistantSectionProps) {
+  const assistantApi = usePlaceApi(createAssistantApi);
   const view = useQuery({
     queryKey: assistantKeys.settings,
     queryFn: assistantApi.settings,
@@ -88,6 +91,7 @@ interface AssistantRowsProps {
 }
 
 function AssistantRows({ view, setup, onOpenChat }: AssistantRowsProps) {
+  const api = useApi();
   const save = useAssistantSave();
   const providerHintId = useId();
   const modelHintId = useId();
@@ -98,7 +102,7 @@ function AssistantRows({ view, setup, onOpenChat }: AssistantRowsProps) {
   const providerId = view.runsOn?.provider ?? settings.provider ?? connected[0]?.id ?? null;
   const provider = connected.find((entry) => entry.id === providerId) ?? null;
   const capabilities = useQuery({
-    ...capabilitiesQuery(providerId ?? 'claude'),
+    ...capabilitiesQuery(providerId ?? 'claude', api),
     staleTime: CAPABILITIES_STALE_MS,
     enabled: providerId !== null,
   });

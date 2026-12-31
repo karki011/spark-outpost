@@ -1,16 +1,21 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
 import { usePanelAnchor } from '../app/connection/use-panel-anchor.ts';
 import { useSparkPaused } from '../app/pause/use-spark-pause.ts';
 import { XIcon } from '../ui/icons.tsx';
 import { dismissPasskeyOffer, passkeyOfferDismissed } from './passkey-offer-store.ts';
 import { passkeysSupported } from './passkey-browser.ts';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { passkeyPurpose, PASSKEY_SAVE, PASSKEY_SAVED } from './phone-copy.ts';
 import { useRemoteClient } from './use-remote-client.ts';
 import { useSavePasskey } from './use-save-passkey.ts';
 import './passkey-offer.css';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 function Offer({ onDismiss }: { onDismiss: () => void }) {
   const passkeys = useQuery({ queryKey: phoneKeys.passkeys, queryFn: phoneApi.passkeys });
@@ -55,6 +60,7 @@ function Offer({ onDismiss }: { onDismiss: () => void }) {
 export function PasskeyOffer() {
   const [dismissed, setDismissed] = useState(passkeyOfferDismissed);
   const phone = useRemoteClient();
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get, retry: false });
   const sparkPaused = useSparkPaused();
   const otherNoticeShowing = setup.data?.profile.defaultLevelNotice === true || sparkPaused;

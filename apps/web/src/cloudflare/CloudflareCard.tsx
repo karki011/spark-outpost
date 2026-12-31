@@ -3,7 +3,7 @@ import { useId, useRef, useState, type ReactNode } from 'react';
 import type { CloudflareConnection } from '@spark-outpost/contracts';
 import { ConnectorCard } from '../connectors/ConnectorCard.tsx';
 import { DisconnectDialog } from '../connectors/DisconnectDialog.tsx';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { SettingRow } from '../settings/SettingRow.tsx';
 import { CheckIcon } from '../ui/icons.tsx';
 import { relativeTime } from '../ui/relative-time.ts';
@@ -149,7 +149,7 @@ interface CloudflareCardProps {
 }
 
 export function CloudflareCard({ icon, open, onToggle }: CloudflareCardProps) {
-  const { remote, session } = useRemoteClient();
+  const { remote, session } = usePaneRemote();
   const status = useCloudflareConnection(session !== undefined && !remote);
   if (remote) return null;
   const connection = status.data;

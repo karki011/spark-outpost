@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import type { AgentConnector, AgentConnectorId } from '@spark-outpost/contracts';
-import { agentConnectorsKey, fetchAgentConnectors } from '../../api/agent-connectors.ts';
+import { agentConnectorsKey, createAgentConnectorsApi } from '../../api/agent-connectors.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { requestSettings } from '../../settings/settings-request.ts';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
@@ -85,7 +86,8 @@ function ConnectorRow({ connector }: { connector: AgentConnector }) {
 
 export function ConnectorTools() {
   useConnectorRefresh();
-  const query = useQuery({ queryKey: agentConnectorsKey, queryFn: fetchAgentConnectors });
+  const agentConnectorsApi = usePlaceApi(createAgentConnectorsApi);
+  const query = useQuery({ queryKey: agentConnectorsKey, queryFn: agentConnectorsApi.fetch });
   const connectors = query.data?.connectors ?? [];
   const shown = connectors.filter((entry) => entry.state !== 'not_connected');
   const missing = connectors.filter((entry) => entry.state === 'not_connected');

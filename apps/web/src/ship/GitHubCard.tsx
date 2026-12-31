@@ -3,11 +3,12 @@ import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { GitHubConnectionStatus } from '@spark-outpost/contracts';
 import { ConnectorCard } from '../connectors/ConnectorCard.tsx';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { Segmented } from '../ui/Segmented.tsx';
 import { GitHubAppPanel, useGitHubSignIn } from './GitHubAppPanel.tsx';
 import { GitHubRouteTest } from './GitHubRouteTest.tsx';
 import { TokenDetails, TokenForm } from './GitHubTokenPanel.tsx';
-import { githubApi, shipKeys } from './ship-api.ts';
+import { createGithubConnectionApi, shipKeys } from './ship-api.ts';
 
 type Method = 'gh' | 'token' | 'app';
 
@@ -101,6 +102,7 @@ export function GitHubCard({
 }) {
   const queryClient = useQueryClient();
   const [choice, setChoice] = useState<Method | null>(null);
+  const githubApi = usePlaceApi(createGithubConnectionApi);
   const status = useQuery({ queryKey: shipKeys.github, queryFn: githubApi.connection });
   const saved = (next: GitHubConnectionStatus) => {
     queryClient.setQueryData(shipKeys.github, next);

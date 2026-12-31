@@ -1,9 +1,11 @@
-import { ticketKeys, ticketsApi } from '../tickets/tickets-api.ts';
+import { apiFor, connectionOf } from '../places/place-queries.ts';
+import { createTicketsApi, ticketKeys } from '../tickets/tickets-api.ts';
 import { lookedUpAnswer, ticketStatusAnswer, type InstantAnswer } from './answers.ts';
 import type { QueryClient } from '@tanstack/react-query';
 import type { TicketSourceId } from '@spark-outpost/contracts';
 import { resolveTicketSource, type TicketRef, type SpeechLists } from './commands.ts';
 export function speechTickets(queryClient: QueryClient, sources: SpeechLists['sources']) {
+  const ticketsApi = apiFor(connectionOf(queryClient), createTicketsApi);
   const resolve = (ticket: TicketRef) =>
     resolveTicketSource(ticket, sources, async (source, key) => {
       await queryClient.fetchQuery({

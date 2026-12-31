@@ -2,7 +2,7 @@ import './attachments.css';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { formatBytes } from '../../api/attachments.ts';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { XIcon } from '../../ui/icons.tsx';
 import { reveal } from '../../ui/transitions.tsx';
 import { FileIcon, ProgressRing, RetryIcon } from './attachment-icons.tsx';
@@ -53,6 +53,7 @@ function ImageTile({ item, onRemove }: { item: PendingAttachment; onRemove: () =
 }
 
 function ChatChip({ item, onRemove }: { item: PendingAttachment; onRemove: () => void }) {
+  const api = useApi();
   const chats = useQuery({ queryKey: queryKeys.conversations, queryFn: api.listConversations });
   const view = item.chat ? sharedChatView(item.chat, chats.data) : null;
   return (

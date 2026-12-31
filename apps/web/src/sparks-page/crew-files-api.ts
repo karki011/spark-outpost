@@ -6,7 +6,7 @@ import {
   type SaveCrewFile,
   type SparkFolder,
 } from '@spark-outpost/contracts';
-import { request } from '../api/client.ts';
+import type { PlaceConnection } from '../places/place.ts';
 
 const folderRoute = (sparkId: string) => `/teammates/${sparkId}/folder`;
 const filesRoute = (sparkId: string) => `/teammates/${sparkId}/files`;
@@ -20,13 +20,15 @@ export const crewFileKeys = {
   file: (sparkId: string, path: string) => ['crew-file', sparkId, path] as const,
 };
 
-export const crewFilesApi = {
-  folder: (sparkId: string): Promise<SparkFolder> =>
-    request(sparkFolderSchema, folderRoute(sparkId)),
-  read: (sparkId: string, path: string): Promise<CrewFile> =>
-    request(crewFileSchema, fileRoute(sparkId, path)),
-  save: (sparkId: string, file: SaveCrewFile): Promise<CrewFile> =>
-    request(crewFileSchema, filesRoute(sparkId), { method: 'PUT', body: JSON.stringify(file) }),
-  remove: (sparkId: string, path: string): Promise<null> =>
-    request(z.null(), fileRoute(sparkId, path), { method: 'DELETE' }),
-};
+export function createCrewFilesApi({ request }: PlaceConnection) {
+  return {
+    folder: (sparkId: string): Promise<SparkFolder> =>
+      request(sparkFolderSchema, folderRoute(sparkId)),
+    read: (sparkId: string, path: string): Promise<CrewFile> =>
+      request(crewFileSchema, fileRoute(sparkId, path)),
+    save: (sparkId: string, file: SaveCrewFile): Promise<CrewFile> =>
+      request(crewFileSchema, filesRoute(sparkId), { method: 'PUT', body: JSON.stringify(file) }),
+    remove: (sparkId: string, path: string): Promise<null> =>
+      request(z.null(), fileRoute(sparkId, path), { method: 'DELETE' }),
+  };
+}

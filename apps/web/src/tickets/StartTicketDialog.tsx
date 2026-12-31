@@ -7,7 +7,7 @@ import {
   type TrackedTerminalProvider,
 } from '@spark-outpost/contracts';
 import { queryKeys } from '../api/client.ts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
 import { FolderDialog } from '../chat/project/FolderDialog.tsx';
 import { useAddFolder } from '../projects/use-add-folder.tsx';
 import { CloseIcon } from '../tasks/TaskIcons.tsx';
@@ -17,7 +17,8 @@ import { Segmented } from '../ui/Segmented.tsx';
 import { reveal } from '../ui/transitions.tsx';
 import { StatusBadge } from './StatusChip.tsx';
 import type { DetailTicket } from './TicketDetail.tsx';
-import { refreshTicket, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { refreshTicket, createTicketsApi } from './tickets-api.ts';
 import { Switch } from '../ui/Switch.tsx';
 import { SessionTypePicker, type SessionChoice } from '../terminal/SessionTypePicker.tsx';
 import { StartContext } from './StartContext.tsx';
@@ -40,6 +41,8 @@ const MODES = [
 
 export function StartTicketDialog({ ticket, onClose, onStarted }: StartTicketDialogProps) {
   const titleId = useId();
+  const ticketsApi = usePlaceApi(createTicketsApi);
+  const projectsApi = usePlaceApi(createProjectsApi);
   const queryClient = useQueryClient();
   const panelRef = useRef<HTMLDivElement>(null);
   const [sessionChoice, setSessionChoice] = useState<SessionChoice<TrackedTerminalProvider>>({

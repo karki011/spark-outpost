@@ -9,8 +9,9 @@ import {
   providerName,
   type RunStatus,
 } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
-import { jevConnected, setupApi, setupKey } from '../api/setup.ts';
+import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
+import { createSetupApi, jevConnected, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { useConcealed } from '../app-lock/use-app-lock.ts';
 import type { PilotModel } from '../voice/use-pilot.ts';
 import { useRunStream } from '../chat/use-run-stream.ts';
@@ -52,6 +53,8 @@ export function PilotControls({
 }) {
   const [keepId, setKeepId] = useState<string | null>(null);
   const concealed = useConcealed();
+  const setupApi = usePlaceApi(createSetupApi);
+  const assistantApi = usePlaceApi(createAssistantApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   const assistant = useQuery({ queryKey: assistantKeys.settings, queryFn: assistantApi.settings });
   const provider = assistant.data?.runsOn?.provider;

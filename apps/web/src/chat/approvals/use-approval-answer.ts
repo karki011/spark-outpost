@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Approval, ApprovalDecidedValue, ApprovalScope } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { projectKeys } from '../../api/projects.ts';
 import { useTypedPlanAnswer } from '../plans/use-plan-reply.ts';
 import { useCardPlace } from './use-card-place.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export function useApprovalAnswer(
   approval: Approval,
@@ -11,6 +12,7 @@ export function useApprovalAnswer(
 ) {
   const queryClient = useQueryClient();
   const where = useCardPlace(approval);
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const decide = useMutation({
     mutationFn: async ({ optionId, scope }: { optionId: string; scope: ApprovalScope }) => {
       await where.confirm();

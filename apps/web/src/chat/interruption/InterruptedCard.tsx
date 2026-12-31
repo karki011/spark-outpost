@@ -3,8 +3,8 @@ import './interrupted-card.css';
 import { useId, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Interruption } from '@spark-outpost/contracts';
-import { approvalKeys, approvalsApi } from '../../api/approvals.ts';
-import { api, queryKeys } from '../../api/client.ts';
+import { approvalKeys, createApprovalsApi } from '../../api/approvals.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { turnAnchor } from '../outline/outline-model.ts';
 import {
   CONTINUE_LABEL,
@@ -15,6 +15,7 @@ import {
   stoppedText,
 } from './interruption-model.ts';
 import { invalidateChatDetail } from '../../api/chat-detail.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 interface InterruptedCardProps {
   interruption: Interruption;
@@ -23,6 +24,8 @@ interface InterruptedCardProps {
 
 export function InterruptedCard({ interruption, conversationId }: InterruptedCardProps) {
   const queryClient = useQueryClient();
+  const api = useApi();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const headingId = useId();
   const messageId = useRef(crypto.randomUUID());
   const { runId } = interruption;

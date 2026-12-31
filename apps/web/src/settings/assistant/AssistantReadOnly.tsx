@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { assistantApi, assistantKeys } from '../../api/assistant.ts';
+import { createAssistantApi, assistantKeys } from '../../api/assistant.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import './assistant.css';
 
 function time(at: string): string {
@@ -12,6 +13,7 @@ function time(at: string): string {
 }
 
 export function AssistantReadOnly() {
+  const assistantApi = usePlaceApi(createAssistantApi);
   const events = useQuery({ queryKey: assistantKeys.events, queryFn: assistantApi.events });
   const shown = events.data ?? [];
   return (

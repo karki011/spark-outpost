@@ -1,7 +1,7 @@
 import '../../settings/mcp/mcp.css';
 import './tools-panel.css';
 import type { Project } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { ChatMcpRows } from '../composer/ChatMcpRows.tsx';
@@ -58,7 +58,7 @@ export function ToolsGroups({
   className,
   rail,
 }: ToolsGroupsProps) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const showPlugins = provider === 'claude' && !remote;
   return (
     <RailGroupsProvider value={rail ?? null}>

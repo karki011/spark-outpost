@@ -7,7 +7,8 @@ import {
   aboutMeUsedChars,
   type AboutMeView,
 } from '@spark-outpost/contracts';
-import { aboutMeApi } from '../../api/about-me.ts';
+import { createAboutMeApi } from '../../api/about-me.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { MarkdownInput } from '../../chat/composer/markdown/MarkdownInput.tsx';
 import { CheckIcon, WarnIcon } from '../../ui/icons.tsx';
 import { useSettingFocus } from '../../settings/setting-focus.ts';
@@ -68,6 +69,7 @@ export function AboutMe({ view }: { view: AboutMeView }) {
   const draft = kept?.text ?? view.text;
   const base = kept && draft !== view.text ? kept.base : view.text;
   const [saved, setSaved] = useState(false);
+  const aboutMeApi = usePlaceApi(createAboutMeApi);
   const save = useAboutMeChange(aboutMeApi.save, (_, sent: AboutMeDraft) => {
     keep((now) => (!now || now.text === sent.text ? null : { base: sent.text, text: now.text }));
     setSaved(true);

@@ -3,9 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ConversationDetail } from '@spark-outpost/contracts';
-import { approvalsApi } from '../api/approvals.ts';
+import { createApprovalsApi } from '../api/approvals.ts';
 import { queryKeys } from '../api/client.ts';
 import { HandoffBanner } from './HandoffBanner.tsx';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const approvalsApi = apiFor(LOCAL_CONNECTION, createApprovalsApi);
 
 const CHAT = '00000000-0000-4000-8000-0000000000c1';
 const CARD = '00000000-0000-4000-8000-0000000000a1';

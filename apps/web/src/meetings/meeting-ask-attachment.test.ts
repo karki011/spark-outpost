@@ -2,8 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MeetingLine } from '@spark-outpost/contracts';
 import { meetingAttachment, newestLines } from './meeting-ask-attachment.ts';
+import { createMeetingsApi } from './meetings-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import { TRANSCRIPT_CHARS_MAX } from './meeting-ask.ts';
 import { MEETING_ID, detail, lines, mockFetch } from './meetings-test-support.tsx';
+
+const meetingsApi = apiFor(LOCAL_CONNECTION, createMeetingsApi);
 
 const uploads: { name: string; text: string }[] = [];
 
@@ -41,26 +46,26 @@ afterEach(() => {
 describe('reading the lines a question needs', () => {
   it('reads one page when the tail is enough', async () => {
     const calls = serve(lines(1, 120));
-    expect(await newestLines(MEETING_ID)).toHaveLength(120);
+    expect(await newestLines(meetingsApi, MEETING_ID)).toHaveLength(120);
     expect(calls).toHaveLength(1);
   });
 
   it('reads an empty meeting without asking again', async () => {
     const calls = serve([]);
-    expect(await newestLines(MEETING_ID)).toEqual([]);
+    expect(await newestLines(meetingsApi, MEETING_ID)).toEqual([]);
     expect(calls).toHaveLength(1);
   });
 
   it('pages back to the first line of a meeting that fits', async () => {
     const calls = serve(lines(1, 450));
-    const read = await newestLines(MEETING_ID);
+    const read = await newestLines(meetingsApi, MEETING_ID);
     expect(read.map((line) => line.seq)).toEqual(lines(1, 450).map((line) => line.seq));
     expect(calls).toHaveLength(3);
   });
 
   it('pages back only until the transcript limit is filled', async () => {
     const calls = serve(wordy(1, 3000));
-    const read = await newestLines(MEETING_ID);
+    const read = await newestLines(meetingsApi, MEETING_ID);
     expect(read.at(-1)?.seq).toBe(3000);
     expect(read.map((line) => line.seq)).toEqual(
       Array.from({ length: read.length }, (_, index) => read[0]!.seq + index),
@@ -73,8 +78,8 @@ describe('reading the lines a question needs', () => {
 describe('the attachment for a question', () => {
   it('is the whole meeting, on every question', async () => {
     serve(lines(1, 3));
-    await meetingAttachment(MEETING_ID);
-    await meetingAttachment(MEETING_ID);
+    await meetingAttachment(meetingsApi, MEETING_ID);
+    await meetingAttachment(meetingsApi, MEETING_ID);
     expect(uploads.map((upload) => upload.name)).toEqual(['meeting.txt', 'meeting.txt']);
     expect(uploads[1]?.text).toBe(uploads[0]?.text);
     expect(uploads[0]?.text).toContain('[0:01] You: line 1');
@@ -84,7 +89,7 @@ describe('the attachment for a question', () => {
 
   it('keeps the newest lines of a long meeting and says the earlier part is left out', async () => {
     serve(wordy(1, 3000));
-    await meetingAttachment(MEETING_ID);
+    await meetingAttachment(meetingsApi, MEETING_ID);
     expect(uploads[0]?.text).toContain('Transcript (the earlier part is left out):');
     expect(uploads[0]?.text).toContain('Others: 3000 word');
     expect(uploads[0]?.text).not.toContain('You: 1 word');

@@ -4,7 +4,7 @@ import './new-chat.css';
 import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { shownChatTitle, type ConversationSummary } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
+import { queryKeys, useApi } from '../api/client.ts';
 import { BlobScout } from '../brand/BlobScout.tsx';
 import { ChatFace } from '../brand/ChatFace.tsx';
 import { ChevronIcon, SearchIcon } from '../ui/icons.tsx';
@@ -51,6 +51,7 @@ function recentChats(chats: ConversationSummary[]) {
 }
 
 export function RecentChats({ onOpenChat }: { onOpenChat: (id: string) => void }) {
+  const api = useApi();
   const recent = useQuery({
     queryKey: queryKeys.conversations,
     queryFn: api.listConversations,

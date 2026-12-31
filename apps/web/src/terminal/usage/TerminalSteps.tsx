@@ -6,6 +6,8 @@ import { CheckIcon } from '../../ui/icons.tsx';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../../ui/loading/Skeleton.tsx';
 import { STEP_STATE_NAMES, stepRows, type StepState } from './step-rows.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
+import { createTerminalLive } from '../terminal-live.ts';
 import { terminalUsageQuery } from './terminal-usage-api.ts';
 
 const ICON_CLASSES: Record<StepState, string> = {
@@ -26,7 +28,8 @@ function StepIcon({ state }: { state: StepState }) {
 }
 
 export function TerminalSteps({ conversationId }: { conversationId: string }) {
-  const usage = useQuery(terminalUsageQuery(conversationId));
+  const terminalLive = usePlaceApi(createTerminalLive);
+  const usage = useQuery(terminalUsageQuery(terminalLive, conversationId));
   if (!usage.data)
     return (
       <div className="wsec">

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { approvalsApi } from '../api/approvals.ts';
+import { createApprovalsApi } from '../api/approvals.ts';
 import { invalidateChatDetail } from '../api/chat-detail.ts';
 import { challengeFor, challengeMs, confirms, type VoiceCard } from '../voice/pilot-approval.ts';
 import { VOICE_APPROVAL_NOTE } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { desktopSpeech, useSpeechEvents } from '../voice/speech-bridge.ts';
 
 export function PilotVoiceApproval({
@@ -14,6 +15,7 @@ export function PilotVoiceApproval({
   conversationId: string;
 }) {
   const client = useQueryClient();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const root = useRef<HTMLDivElement>(null);
   const [challenge, setChallenge] = useState<ReturnType<typeof challengeFor> | null>(null);
   const key = JSON.stringify([card.id, card.runId, card.decision.payloadHash, card.app, card.read]);

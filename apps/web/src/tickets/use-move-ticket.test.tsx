@@ -4,7 +4,11 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useMoveTicket } from './MoveMenu.tsx';
-import { ticketsApi } from './tickets-api.ts';
+import { createTicketsApi } from './tickets-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
+
+const ticketsApi = apiFor(LOCAL_CONNECTION, createTicketsApi);
 
 afterEach(() => {
   vi.restoreAllMocks();

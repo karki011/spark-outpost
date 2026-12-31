@@ -1,6 +1,7 @@
 import './page-chat-dock.css';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { BrowserPick, InvolvementLevel } from '@spark-outpost/contracts';
+import { useApi } from '../api/client.ts';
 import { pickLabel, pickText } from '../browser/pick-files.ts';
 import { useProjects } from '../chat/project/use-chat-repos.ts';
 import { CloseIcon } from '../tasks/TaskIcons.tsx';
@@ -53,6 +54,7 @@ export function PageChatDock({
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const secrets = useSecretGuard(text);
+  const api = useApi();
 
   useEffect(() => {
     input.current?.focus();
@@ -64,7 +66,7 @@ export function PageChatDock({
     setProblem(null);
     const started = onSend();
     try {
-      const chatId = await startPageChat({
+      const chatId = await startPageChat(api, {
         page,
         withPageText,
         selection,

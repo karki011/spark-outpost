@@ -1,7 +1,8 @@
 import { useId } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { McpEnableRequest, Project, UserMcpServer } from '@spark-outpost/contracts';
-import { mcpApi } from '../../api/mcp.ts';
+import { createMcpApi } from '../../api/mcp.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { SetupSwitch } from '../../chat/project/SetupCard.tsx';
 import { ChevronIcon } from '../../ui/icons.tsx';
 import { fadeReveal } from '../../ui/transitions.tsx';
@@ -28,6 +29,7 @@ export function McpServerCard({
   onEdit,
   onRemove,
 }: McpServerCardProps) {
+  const mcpApi = usePlaceApi(createMcpApi);
   const nameId = useId();
   const bodyId = useId();
   const enable = useMcpChange((body: McpEnableRequest) => mcpApi.enable(server.id, body));

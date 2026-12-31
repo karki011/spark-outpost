@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { ProviderCardsView } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { AddedRow } from './AddedRow.tsx';
 import { slotsByAddedModel, slotsByCard } from './delegation.ts';
 import { ModelRow, UncardedRow } from './ModelRow.tsx';
@@ -59,7 +59,7 @@ function Uncarded({ view, editable, focus, onFocus }: UncardedProps) {
 }
 
 export function ModelList({ view }: { view: ProviderCardsView }) {
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const [focus, setFocus] = useState<RowFocus | null>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
   const { offered, notOffered } = listModels(view.models);

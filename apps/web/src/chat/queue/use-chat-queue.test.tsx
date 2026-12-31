@@ -4,8 +4,12 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { AnnotationInput, Attachment } from '@spark-outpost/contracts';
-import { queueApi } from './queue-api.ts';
+import { createQueueApi } from './queue-api.ts';
 import { useChatQueue } from './use-chat-queue.ts';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const queueApi = apiFor(LOCAL_CONNECTION, createQueueApi);
 
 const files = [{ id: 'file-a' }] as Attachment[];
 const annotations = [{ id: 'quote-a' }] as AnnotationInput[];

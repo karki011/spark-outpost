@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AssistantActs, HomeHandoffResult } from '@spark-outpost/contracts';
-import { assistantApi } from '../api/assistant.ts';
+import { createAssistantApi } from '../api/assistant.ts';
 import { ApiError, queryKeys } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { teammateKeys } from '../teammates/teammates-api.ts';
 import type { HandoffDraft, MentionSpark } from './handoff-model.ts';
 
@@ -22,6 +23,7 @@ const CONFIRM_AGAIN_STATUS = 409;
 
 export function useHomeHandoff(acts: AssistantActs, onHanded: (submittedText: string) => void) {
   const client = useQueryClient();
+  const assistantApi = usePlaceApi(createAssistantApi);
   const [pending, setPending] = useState<HandoffDraft | null>(null);
   const [campId, setCampId] = useState<string | null>(null);
   const [handed, setHanded] = useState<HomeHandoffResult | null>(null);

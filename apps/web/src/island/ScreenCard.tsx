@@ -7,8 +7,9 @@ import {
   type ScreenResult,
   type ScreenAction,
 } from '@spark-outpost/contracts';
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
 import { useConcealed } from '../app-lock/use-app-lock.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { desktopSpeech, useSpeechEvents, useSpeechStatus } from '../voice/speech-bridge.ts';
 import { useSpeechSeeds } from '../voice/speech-seed.tsx';
 import { GuideControls } from './GuideControls.tsx';
@@ -96,6 +97,7 @@ export function ScreenCard({
       else if (guide && /do (?:it|that) for me/i.test(event.text)) guide.takeOver();
     }
   });
+  const assistantApi = usePlaceApi(createAssistantApi);
   const assistant = useQuery({
     queryKey: assistantKeys.settings,
     queryFn: assistantApi.settings,

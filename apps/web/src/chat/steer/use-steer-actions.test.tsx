@@ -5,8 +5,12 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MemberMessage } from '@spark-outpost/contracts';
 import { takeDraft, usePendingDraft } from '../composer/pending-draft.ts';
-import { queueApi } from '../queue/queue-api.ts';
+import { createQueueApi } from '../queue/queue-api.ts';
 import { useSteerActions } from './use-steer-actions.ts';
+import { LOCAL_CONNECTION } from '../../places/place-connection.ts';
+import { apiFor } from '../../places/place-queries.ts';
+
+const queueApi = apiFor(LOCAL_CONNECTION, createQueueApi);
 
 const CHAT = '00000000-0000-4000-8000-000000000001';
 

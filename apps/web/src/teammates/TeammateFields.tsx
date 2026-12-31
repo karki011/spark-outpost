@@ -1,7 +1,8 @@
 import type { RefObject } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { TEAMMATE_NAME_MAX, TEAMMATE_ROLE_MAX } from '@spark-outpost/contracts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createSetupApi, setupKey } from '../api/setup.ts';
 import { TeammateDefaults } from './TeammateDefaults.tsx';
 import { TeammateLook } from './TeammateLook.tsx';
 import { TeammateProject } from './TeammateProject.tsx';
@@ -55,6 +56,7 @@ export function TeammateIdentityFields({
 
 export function TeammateFields(props: TeammateFieldsProps) {
   const { draft, onChange } = props;
+  const setupApi = usePlaceApi(createSetupApi);
   const setup = useQuery({ queryKey: setupKey, queryFn: setupApi.get });
   return (
     <>

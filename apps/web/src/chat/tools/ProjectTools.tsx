@@ -1,5 +1,5 @@
 import type { AgentConfigSwitch, Project, RepoAgentConfig } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { SetupSwitch } from '../project/SetupCard.tsx';
 import { useAgentConfig, useAgentConfigChange } from '../project/use-agent-config.ts';
 import { QueryWait } from '../../ui/loading/QueryWait.tsx';
@@ -30,7 +30,7 @@ function namesLine(names: readonly string[]): string {
 function RepoParts({ project }: { project: Project }) {
   const config = useAgentConfig(project.id);
   const change = useAgentConfigChange(project.id);
-  const { allows } = useRemoteClient();
+  const { allows } = usePaneRemote();
   const rail = useRailGroups();
   const frame = {
     groupKey: `project:${project.id}`,

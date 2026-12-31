@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ProviderId, SetupState } from '@spark-outpost/contracts';
-import { setupApi, setupKey } from '../api/setup.ts';
+import { createSetupApi, setupKey } from '../api/setup.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 
 export type TestPhase = 'idle' | 'asking' | 'answered' | 'failed';
 
@@ -32,6 +33,7 @@ export interface TestMessage {
 
 export function useTestMessage(): TestMessage {
   const queryClient = useQueryClient();
+  const setupApi = usePlaceApi(createSetupApi);
   const [phase, setPhase] = useState<TestPhase>('idle');
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const elapsedSeconds = useElapsedSeconds(phase === 'asking' ? startedAt : null);

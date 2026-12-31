@@ -8,9 +8,10 @@ import {
   type ModelCardsResponse,
   type ProviderCardsView,
 } from '@spark-outpost/contracts';
-import { modelCardsApi, modelCardsKey } from '../api/model-cards.ts';
+import { createModelCardsApi, modelCardsKey } from '../api/model-cards.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { hostWords } from '../desktop/host-words.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { ChoicePicker } from '../ui/ChoicePicker.tsx';
 import {
   resetUpdates,
@@ -28,6 +29,7 @@ const NO_CHOICE =
   'This agent can’t choose a model for delegated work, so workers run on the chat’s model.';
 
 function useSaveTiers(view: ProviderCardsView) {
+  const modelCardsApi = usePlaceApi(createModelCardsApi);
   const queryClient = useQueryClient();
   const provider = view.provider.provider;
   return useMutation({
@@ -77,7 +79,7 @@ function Slot({ slot, view, editable, onChange }: SlotProps) {
 export function DelegationPanel({ view }: { view: ProviderCardsView }) {
   const headingId = useId();
   const slotsRef = useRef<HTMLDivElement>(null);
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const save = useSaveTiers(view);
   const delegation = save.isPending
     ? withUpdates(view.delegation, save.variables)

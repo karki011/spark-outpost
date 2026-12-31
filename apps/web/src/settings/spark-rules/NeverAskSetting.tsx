@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
 import type { SparkRules } from '@spark-outpost/contracts';
-import { sparkRulesApi } from '../../api/spark-rules.ts';
+import { createSparkRulesApi } from '../../api/spark-rules.ts';
 import { DisconnectDialog } from '../../connectors/DisconnectDialog.tsx';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { UnlockIcon } from '../../ui/icons.tsx';
 import { SwitchSettingRow } from '../SwitchSettingRow.tsx';
 import { NEVER_ASK_CONFIRM_COPY, NEVER_ASK_CONFIRM_LABEL } from './never-ask-copy.ts';
@@ -13,6 +14,7 @@ const HINT =
   'Spark’s rules stop asking and refusing, in every chat on this computer. Your company’s rules still apply.';
 
 export function NeverAskSetting({ rules, editable }: { rules: SparkRules; editable: boolean }) {
+  const sparkRulesApi = usePlaceApi(createSparkRulesApi);
   const save = useRulesWrite((on: boolean) => sparkRulesApi.setNeverAsk(on));
   const [confirming, setConfirming] = useState(false);
   const row = useRef<HTMLDivElement>(null);

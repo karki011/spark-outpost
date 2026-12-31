@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UserPlugin } from '@spark-outpost/contracts';
-import { userPluginsApi, userPluginsKey } from '../api/user-plugins.ts';
+import { createUserPluginsApi, userPluginsKey } from '../api/user-plugins.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { filterPlugins, isChecking, sortPlugins } from './plugin-model.ts';
 
 const CHECKING_POLL_MS = 2_000;
 
 export function useUserPlugins() {
+  const userPluginsApi = usePlaceApi(createUserPluginsApi);
   return useQuery({
     queryKey: userPluginsKey,
     queryFn: userPluginsApi.list,
@@ -16,6 +18,7 @@ export function useUserPlugins() {
 }
 
 export function usePluginSwitch(plugin: UserPlugin) {
+  const userPluginsApi = usePlaceApi(createUserPluginsApi);
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: ({ enabled, confirmFindings }: { enabled: boolean; confirmFindings: boolean }) =>

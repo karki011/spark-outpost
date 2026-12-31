@@ -2,8 +2,9 @@ import './rules-outside.css';
 import { useId, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { OutsideChangeAnswer, OutsideChangeView } from '@spark-outpost/contracts';
-import { sparkRulesApi, sparkRulesKey } from '../api/spark-rules.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { createSparkRulesApi, sparkRulesKey } from '../api/spark-rules.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { WarnIcon } from '../ui/icons.tsx';
 import { RuleDiffList } from '../chat/approvals/RulesEditFacts.tsx';
 import { hostWords } from '../desktop/host-words.ts';
@@ -40,9 +41,10 @@ function ChangeList({ change }: { change: OutsideChangeView }) {
 }
 
 export function RulesOutsideNotice({ change }: { change: OutsideChangeView }) {
+  const sparkRulesApi = usePlaceApi(createSparkRulesApi);
   const headingId = useId();
   const queryClient = useQueryClient();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const [open, setOpen] = useState(false);
   const [reviewedHash, setReviewedHash] = useState<string | null>(null);
   const useFileButton = useRef<HTMLButtonElement>(null);

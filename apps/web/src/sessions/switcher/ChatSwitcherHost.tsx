@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { ConversationSummary } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { useMenuCommand } from '../../desktop/use-menu-command.ts';
 import { useStableCallback } from '../../ui/use-stable-callback.ts';
 import { focusOpenedSession } from '../focus-session.ts';
@@ -37,6 +37,7 @@ interface ChatSwitcherHostProps {
 }
 
 export function ChatSwitcherHost({ currentId, onOpenChat }: ChatSwitcherHostProps) {
+  const api = useApi();
   const conversations = useQuery({
     queryKey: queryKeys.conversations,
     queryFn: api.listConversations,

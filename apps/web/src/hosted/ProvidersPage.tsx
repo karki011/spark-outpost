@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { HostedProviders, HostedProviderStatus } from '@spark-outpost/contracts';
 import { DisconnectDialog } from '../connectors/DisconnectDialog.tsx';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { CheckIcon } from '../ui/icons.tsx';
 import { QueryWait } from '../ui/loading/QueryWait.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
@@ -9,7 +10,7 @@ import { relativeTime } from '../ui/relative-time.ts';
 import { useMinuteClock } from '../ui/use-minute-clock.ts';
 import { hostedRunKeys } from './hosted-run-api.ts';
 import { ProviderKeyDialog } from './ProviderKeyDialog.tsx';
-import { providerKeys, providersApi } from './providers-api.ts';
+import { createProvidersApi, providerKeys } from './providers-api.ts';
 
 type Editing = { kind: 'key' | 'remove'; provider: HostedProviderStatus } | null;
 
@@ -72,6 +73,7 @@ function ProviderRow({
 export function ProvidersPage() {
   const client = useQueryClient();
   const now = useMinuteClock();
+  const providersApi = usePlaceApi(createProvidersApi);
   const providers = useQuery({ queryKey: providerKeys.all, queryFn: providersApi.list });
   const [editing, setEditing] = useState<Editing>(null);
   const shown = useRef<Editing>(null);

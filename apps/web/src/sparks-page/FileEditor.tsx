@@ -4,6 +4,8 @@ import { SPARK_INSTRUCTIONS_FILE, type CrewFileEntry } from '@spark-outpost/cont
 import { ApiError } from '../api/client.ts';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
 import { CheckIcon, PenIcon, SpinnerIcon, WarnIcon } from '../ui/icons.tsx';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createCrewFilesApi } from './crew-files-api.ts';
 import { clearFileDraft, setFileDraft, settleFileDraft, useFileDraft } from './file-drafts.ts';
 import {
   fixedName,
@@ -90,6 +92,7 @@ export function FileEditor({
   const save = useSaveCrewFile(sparkId);
   const remove = useRemoveCrewFile(sparkId);
   const rename = useRenameCrewFile(sparkId);
+  const crewFilesApi = usePlaceApi(createCrewFilesApi);
   const [mode, setMode] = useState<Mode>('edit');
   const [failure, setFailure] = useState<SaveFailure | null>(null);
   const [newPath, setNewPath] = useState(path);
@@ -131,7 +134,7 @@ export function FileEditor({
   };
   const overwrite = async () => {
     try {
-      write(await latestHash(sparkId, path));
+      write(await latestHash(crewFilesApi, sparkId, path));
     } catch (error) {
       setFailure(saveFailure(error, baseHash));
     }

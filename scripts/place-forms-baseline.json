@@ -1,0 +1,160 @@
+{
+  "apps/web/src/api/attachments.ts": {
+    "same-origin-path": 2
+  },
+  "apps/web/src/api/client.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/api/setup.ts": {
+    "same-origin-path": 1
+  },
+  "apps/web/src/app/App.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/app/CommandPalette.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/app/Navigation.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/app/navigation/NavigationRail.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/app/navigation/RailProfile.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/audit/audit-api.ts": {
+    "same-origin-path": 1
+  },
+  "apps/web/src/chat/artifacts/ArtifactPane.tsx": {
+    "same-origin-path": 2
+  },
+  "apps/web/src/chat/files/ChatFiles.tsx": {
+    "same-origin-path": 1
+  },
+  "apps/web/src/chat/pull-request/ReadyListLink.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/cloud-chats/CloudChatMenu.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/cloud-chats/CloudChatRows.tsx": {
+    "local-api": 1,
+    "page-remote": 1
+  },
+  "apps/web/src/cloud-chats/CloudChatView.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/cloud-chats/RunsOnChip.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/cloud-chats/use-cloud-chat.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/cloud-chats/use-cloud-send.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/crew-flows/harness/main.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/hosted-sparks/HostedSparkSection.tsx": {
+    "local-api": 1,
+    "page-remote": 1
+  },
+  "apps/web/src/hosted-sparks/use-hosted-sparks.ts": {
+    "local-api": 1,
+    "page-remote": 1
+  },
+  "apps/web/src/hosted/AppConnectPage.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/hosted/HostedApp.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/hosted/hosted-api.ts": {
+    "same-origin-path": 1
+  },
+  "apps/web/src/main.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/CustomDomainForm.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/CustomDomainSetup.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/MacPhonePage.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/PairPhone.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/PairingPrompt.tsx": {
+    "local-api": 1,
+    "page-remote": 1
+  },
+  "apps/web/src/phone/PasskeyOffer.tsx": {
+    "local-api": 1,
+    "page-remote": 1
+  },
+  "apps/web/src/phone/PhonePasskey.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/PushContact.tsx": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/use-device-push.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/phone/use-save-passkey.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/remote-sparks/SparkSwitcher.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/remote-sparks/use-computer-links.ts": {
+    "page-remote": 1
+  },
+  "apps/web/src/reset/reset-api.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/settings/BrowserSection.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/settings/FullDiskAccess.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/settings/FullDiskAccessPrompt.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/settings/PrivacyScreenSection.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/settings/SettingsPageBody.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/settings/SettingsPanes.tsx": {
+    "page-remote": 1
+  },
+  "apps/web/src/settings/full-disk-access-status.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/tasks/LinksPane.tsx": {
+    "same-origin-path": 1
+  },
+  "apps/web/src/tasks/task-api.ts": {
+    "same-origin-path": 1
+  },
+  "apps/web/src/terminal/terminal-api.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/terminal/xterm-terminal.ts": {
+    "own-stream": 1
+  },
+  "apps/web/src/voice/use-pilot-session.ts": {
+    "local-api": 1
+  },
+  "apps/web/src/voice/use-pilot.ts": {
+    "local-api": 1
+  }
+}

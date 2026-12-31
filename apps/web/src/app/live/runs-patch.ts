@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { ConversationDetail, ConversationRuns } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
+import { apiOf, queryKeys } from '../../api/client.ts';
 import { invalidateLive } from './invalidate-live.ts';
 
 type FetchRuns = (conversationId: string) => Promise<ConversationRuns>;
@@ -31,7 +31,7 @@ export function withRuns(detail: ConversationDetail, slice: ConversationRuns): C
 export function refreshChatRuns(
   client: QueryClient,
   conversationId: string,
-  fetchRuns: FetchRuns = api.getConversationRuns,
+  fetchRuns: FetchRuns = apiOf(client).getConversationRuns,
 ): void {
   const queryKey = queryKeys.conversation(conversationId);
   const query = client.getQueryCache().find<ConversationDetail>({ queryKey, exact: true });

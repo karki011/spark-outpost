@@ -14,13 +14,14 @@ import {
   type ParsedMemoryCommand,
 } from '@spark-outpost/contracts';
 import { aboutMeKey } from '../api/about-me.ts';
-import { assistantApi, assistantKeys } from '../api/assistant.ts';
+import { assistantKeys, createAssistantApi } from '../api/assistant.ts';
 import { campBriefingKey, campListKey } from '../api/camp-memory.ts';
-import { ApiError, api, queryKeys } from '../api/client.ts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { ApiError, queryKeys, useApi } from '../api/client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { teammateKeys } from '../teammates/teammates-api.ts';
 import { useTeammates } from '../teammates/use-teammates.ts';
-import { memoryApi, sparkMemoryKey } from './memory-api.ts';
+import { createMemoryApi, sparkMemoryKey } from './memory-api.ts';
 import {
   CAMP_GONE,
   FORGOTTEN_LINE,
@@ -99,7 +100,13 @@ function listsOf(target: MemoryDestination): (readonly string[])[] {
 const retriable = (error: unknown) =>
   error instanceof ApiError && (error.status === 0 || error.status >= 500);
 
-async function sendWithRetry(attempt: Attempt, conversationId: string | null) {
+type MemoryApi = ReturnType<typeof createMemoryApi>;
+
+async function sendWithRetry(
+  memoryApi: MemoryApi,
+  attempt: Attempt,
+  conversationId: string | null,
+) {
   for (let tries = 0; ; tries += 1) {
     try {
       return await memoryApi.command({
@@ -128,6 +135,7 @@ function useNames(
   camps: readonly MemoryAddressee[],
 ): { names: MemoryNames; ready: boolean } {
   const { teammates, state } = useTeammates();
+  const assistantApi = usePlaceApi(createAssistantApi);
   const assistant = useQuery({
     queryKey: assistantKeys.settings,
     queryFn: assistantApi.settings,
@@ -144,6 +152,7 @@ function useNames(
 }
 
 function useNotedInChat(conversationId: string | null): readonly string[] | undefined {
+  const api = useApi();
   const noted = useQuery({
     queryKey: queryKeys.conversation(conversationId ?? ''),
     queryFn: () => api.getConversation(conversationId ?? ''),
@@ -155,8 +164,9 @@ function useNotedInChat(conversationId: string | null): readonly string[] | unde
 
 export function useMemoryCommand(options: MemoryCommandOptions): MemoryCommands {
   const { conversationId, draft, camps = NO_CAMPS, off = false, onSaved } = options;
-  const { remote, session } = useRemoteClient();
+  const { remote, session } = usePaneRemote();
   const queryClient = useQueryClient();
+  const memoryApi = usePlaceApi(createMemoryApi);
   const { names, ready } = useNames(!off && session !== undefined && !remote, camps);
   const noted = useNotedInChat(conversationId);
   const [busy, setBusy] = useState(false);
@@ -201,7 +211,7 @@ export function useMemoryCommand(options: MemoryCommandOptions): MemoryCommands 
   const run = async (attempt: Attempt) => {
     setBusy(true);
     try {
-      const result = await sendWithRetry(attempt, conversationId);
+      const result = await sendWithRetry(memoryApi, attempt, conversationId);
       await refresh(result).catch(() => undefined);
       setNotice(settle(result, attempt));
     } catch (error) {

@@ -2,10 +2,11 @@ import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { GithubInboxItem, GithubPullDetails } from '@spark-outpost/contracts';
 import { Markdown } from '../chat/markdown/Markdown.tsx';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ChevronIcon } from '../ui/icons.tsx';
 import { Disclosure } from '../ui/Disclosure.tsx';
 import { Skeleton } from '../ui/loading/Skeleton.tsx';
-import { githubApi, githubKeys } from './github-api.ts';
+import { createGithubInboxApi, githubKeys } from './github-api.ts';
 
 function firstLine(text: string): string {
   const line = text
@@ -76,6 +77,7 @@ function Files({ details }: { details: GithubPullDetails }) {
 }
 
 export function PullDetails({ item }: { item: GithubInboxItem }) {
+  const githubApi = usePlaceApi(createGithubInboxApi);
   const details = useQuery({
     queryKey: githubKeys.details(item.id, item.headSha),
     queryFn: () => githubApi.details(item.id),

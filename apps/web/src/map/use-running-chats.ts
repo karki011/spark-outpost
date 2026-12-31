@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import type { RunChanges } from '@spark-outpost/contracts';
-import { approvalKeys, approvalsApi } from '../api/approvals.ts';
-import { api, queryKeys } from '../api/client.ts';
+import { approvalKeys, createApprovalsApi } from '../api/approvals.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { activeChatsIn, type RunningChat } from './running-model.ts';
 
 const NOT_LOADED: (RunChanges | undefined)[] = [];
@@ -14,6 +15,8 @@ export function useRunningChats(
   chats: RunningChat[];
   count: number;
 } {
+  const api = useApi();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const conversations = useQuery({
     queryKey: queryKeys.conversations,
     queryFn: api.listConversations,

@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { EditSparkMemoryResponse, SparkMemoryLine } from '@spark-outpost/contracts';
 import { requestChat } from '../app/chat-request.ts';
-import { memoryApi } from '../memory/memory-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createMemoryApi } from '../memory/memory-api.ts';
 import { SECRET_LINE, lineProblemWords } from '../memory/memory-words.ts';
 import { useKeptDraft } from '../memory/use-kept-draft.ts';
 import { WarnIcon } from '../ui/icons.tsx';
@@ -81,6 +82,7 @@ export function SparkMemoryRow(props: SparkMemoryRowProps) {
   }, [editing, editId]);
 
   const close = () => keep(() => null);
+  const memoryApi = usePlaceApi(createMemoryApi);
   const save = useMutation({
     mutationFn: ({ text, revision }: LineSave) =>
       memoryApi.edit(sparkId, line.id, { text, revision }),

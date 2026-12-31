@@ -20,13 +20,21 @@ const fake = vi.hoisted(() => ({
   handlers: [] as TerminalHandlers<{ id: string; token: string }>[],
 }));
 vi.mock('./terminal-api.ts', () => ({
-  nativeTerminalApi: { get: fake.get, launch: fake.launch, attach: fake.attach, stop: fake.stop },
+  createNativeTerminalApi: () => ({
+    get: fake.get,
+    launch: fake.launch,
+    attach: fake.attach,
+    stop: fake.stop,
+  }),
+  createTerminalRemoteApi: () => ({}),
   deleteTerminalSession: fake.stop,
   nativeTerminalKey: (id: string) => ['native-terminal', id],
 }));
 vi.mock('./terminal-live.ts', async (original) => ({
   ...(await original<typeof TerminalLiveModule>()),
-  loadTerminalLive: async (chat: string) => ({ session: await fake.get(chat) }),
+  createTerminalLive: () => ({
+    load: async (chat: string) => ({ session: await fake.get(chat) }),
+  }),
 }));
 vi.mock('./TerminalCompanion.tsx', () => ({
   TerminalCompanion: () => <span data-testid="companion" />,
@@ -45,6 +53,7 @@ vi.mock('../api/client.ts', async (original) => ({
   }),
 }));
 vi.mock('../phone/use-remote-client.ts', () => ({ useRemoteClient: () => ({ remote: false }) }));
+vi.mock('../phone/use-pane-remote.ts', () => ({ usePaneRemote: () => ({ remote: false }) }));
 vi.mock('./terminal-connection.ts', () => ({
   openTerminal: (
     start: () => Promise<{ id: string; token: string }>,

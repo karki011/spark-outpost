@@ -9,7 +9,8 @@ import {
   type TaskRun,
 } from '@spark-outpost/contracts';
 import { CheckIcon, ChevronIcon } from '../ui/icons.tsx';
-import { taskApi } from './task-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTaskApi } from './task-api.ts';
 
 const statusWords: Record<PlanEntry['status'], string> = {
   completed: 'done',
@@ -106,6 +107,7 @@ interface TodoHistoryProps {
 }
 
 export function TodoHistory({ taskId, versions, runs }: TodoHistoryProps) {
+  const taskApi = usePlaceApi(createTaskApi);
   const [history, setHistory] = useState(false);
   const [copied, setCopied] = useState(false);
   const historyId = useId();

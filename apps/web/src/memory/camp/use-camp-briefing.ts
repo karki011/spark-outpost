@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CampBriefing } from '@spark-outpost/contracts';
-import { campBriefingKey, campListKey, campMemoryApi } from '../../api/camp-memory.ts';
+import { campBriefingKey, campListKey, createCampMemoryApi } from '../../api/camp-memory.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export function useCampList() {
+  const campMemoryApi = usePlaceApi(createCampMemoryApi);
   return useQuery({ queryKey: campListKey, queryFn: campMemoryApi.list, staleTime: 0 });
 }
 
 export function useCampBriefing(campId: string) {
+  const campMemoryApi = usePlaceApi(createCampMemoryApi);
   return useQuery({
     queryKey: [...campBriefingKey(campId)],
     queryFn: () => campMemoryApi.briefing(campId),

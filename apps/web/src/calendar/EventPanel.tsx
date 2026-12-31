@@ -10,8 +10,9 @@ import {
   type CalendarEvent,
   type CalendarMarkKind,
 } from '@spark-outpost/contracts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { BellIcon, BellOffIcon, ChatPlusIcon, ExternalLinkIcon } from '../ui/icons.tsx';
-import { calendarApi, calendarKeys } from './calendar-api.ts';
+import { calendarKeys, createCalendarApi } from './calendar-api.ts';
 import { CalendarName } from './CalendarName.tsx';
 import { ClashTag } from './ClashTag.tsx';
 import { dateOf, span } from './calendar-format.ts';
@@ -92,6 +93,7 @@ function JoinRow({
 }
 
 function useMark(event: CalendarEvent) {
+  const calendarApi = usePlaceApi(createCalendarApi);
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ kind, on }: { kind: CalendarMarkKind; on: boolean }) =>
@@ -151,6 +153,7 @@ function cloudOf(eventId: string): { name: string; app: string } | null {
 }
 
 export function EventActions({ event, calendarName, now, onStartChat }: EventActionsProps) {
+  const calendarApi = usePlaceApi(createCalendarApi);
   const mark = useMark(event);
   const occurrence = { eventId: event.id, start: event.start, calendarKey: event.calendarKey };
   const cloud = cloudOf(event.id);

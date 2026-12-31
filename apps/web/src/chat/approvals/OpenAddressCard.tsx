@@ -6,9 +6,9 @@ import {
   type Approval,
   type ApprovalDecidedValue,
 } from '@spark-outpost/contracts';
-import { approvalsApi } from '../../api/approvals.ts';
+import { createApprovalsApi } from '../../api/approvals.ts';
 import { approvalAnchor } from '../../crew/conversation-crew.ts';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { HoldToConfirm } from '../../ui/HoldToConfirm.tsx';
 import { Keys } from '../../ui/Keys.tsx';
 import { Breakout } from '../breakout/Breakout.tsx';
@@ -25,6 +25,7 @@ import {
   openInBrowser,
 } from './open-address.ts';
 import { Button } from '../../ui/Button.tsx';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 interface OpenAddressCardProps {
   approval: Approval;
@@ -35,7 +36,8 @@ interface OpenAddressCardProps {
 export function OpenAddressCard({ approval, agent, onDecided }: OpenAddressCardProps) {
   const address = approval.payload.openAddress!;
   const headingId = useId();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
+  const approvalsApi = usePlaceApi(createApprovalsApi);
   const decide = useMutation({
     mutationFn: (optionId: string) =>
       approvalsApi.decide(approval.id, {

@@ -6,12 +6,14 @@ import {
   type TicketInbox,
   type UpdateAttentionSettings,
 } from '@spark-outpost/contracts';
-import { ticketKeys, ticketsApi } from '../tickets/tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { createTicketsApi, ticketKeys } from '../tickets/tickets-api.ts';
 import { digestView } from './digest-model.ts';
-import { homeApi, homeKeys } from './home-api.ts';
+import { createHomeApi, homeKeys } from './home-api.ts';
 
 export function useAttentionSettings() {
   const queryClient = useQueryClient();
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const settings = useQuery({
     queryKey: ticketKeys.attentionSettings,
     queryFn: ticketsApi.attentionSettings,
@@ -34,6 +36,7 @@ export function useAttentionSettings() {
 
 export function useBrief({ writeOnOpen }: { writeOnOpen: boolean }) {
   const queryClient = useQueryClient();
+  const homeApi = usePlaceApi(createHomeApi);
   const attention = useAttentionSettings();
   const digest = useQuery({ queryKey: homeKeys.digest, queryFn: homeApi.digest });
   const ask = useMutation({

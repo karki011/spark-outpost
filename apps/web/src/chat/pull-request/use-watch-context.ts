@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Profile } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
-import { setupApi, setupKey } from '../../api/setup.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
+import { createSetupApi, setupKey } from '../../api/setup.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 import { providerName } from '../provider-name.ts';
 import { useTenSeconds } from './use-ten-seconds.ts';
 import { roundWorker, type FollowUpMode, type IndicatorContext } from './watch-indicator-model.ts';
@@ -22,7 +23,9 @@ export interface WatchContext {
 }
 
 export function useWatchContext(conversationId: string): WatchContext {
-  const profile = useQuery({ queryKey: setupKey, queryFn: setupApi.get }).data?.profile ?? null;
+  const api = useApi();
+  const setup = usePlaceApi(createSetupApi);
+  const profile = useQuery({ queryKey: setupKey, queryFn: setup.get }).data?.profile ?? null;
   const detail = useQuery({
     queryKey: queryKeys.conversation(conversationId),
     queryFn: () => api.getConversation(conversationId),

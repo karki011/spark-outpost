@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { CampMoveKind, ConversationSummary, Project } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../api/client.ts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { queryKeys, useApi } from '../api/client.ts';
+import { createProjectsApi, projectKeys } from '../api/projects.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { errorText, patchSummaries, refreshLists } from './chat-summary-cache.ts';
 import { movedProjectIds } from './sidebar-groups.ts';
 import type { Toaster } from './use-toast.ts';
@@ -31,6 +32,8 @@ export function movedText(
 
 export function useMoveChat({ toaster, projects, onChanged }: MoveChatOptions): MoveChat {
   const client = useQueryClient();
+  const api = useApi();
+  const projectsApi = usePlaceApi(createProjectsApi);
 
   const save = async (
     chat: ConversationSummary,

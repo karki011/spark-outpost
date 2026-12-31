@@ -6,7 +6,7 @@ import {
   type Mutation,
 } from '@tanstack/react-query';
 import type { ConversationDetail } from '@spark-outpost/contracts';
-import { api, queryKeys } from '../../api/client.ts';
+import { queryKeys, useApi } from '../../api/client.ts';
 import { useStableCallback } from '../../ui/use-stable-callback.ts';
 import { queueDraft } from '../composer/pending-draft.ts';
 import { withSavedSend } from './saved-send.ts';
@@ -48,6 +48,7 @@ export function useChatSend(
   savedIds: ReadonlySet<string>,
   onSent: () => Promise<unknown>,
 ): ChatSends {
+  const api = useApi();
   const queryClient = useQueryClient();
   const mutationKey = sendKey(conversationId);
   const mutation = useMutation({

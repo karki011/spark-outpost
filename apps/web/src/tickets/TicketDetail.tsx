@@ -27,7 +27,8 @@ import { placeOf } from './ticket-columns.ts';
 import { pullUrl, safeUrl } from './ticket-model.ts';
 import { createdText, exactDate } from './ticket-status.ts';
 import { Development, LinkedWork } from './TicketPulls.tsx';
-import { ticketKeys, ticketsApi } from './tickets-api.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
+import { ticketKeys, createTicketsApi } from './tickets-api.ts';
 import { useDismiss } from './use-dismiss.ts';
 
 export type DetailTicket = TicketSummary & {
@@ -120,6 +121,7 @@ export function TicketDetail({
   onToast,
 }: TicketDetailProps) {
   const source = ticketSourceNames[ticket.source];
+  const ticketsApi = usePlaceApi(createTicketsApi);
   const view = useQuery({
     queryKey: ticketKeys.view(ticket.source, ticket.key),
     queryFn: () => ticketsApi.view(ticket.source, ticket.key),

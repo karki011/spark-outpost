@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UserMcpList } from '@spark-outpost/contracts';
-import { chatMcpRoot, mcpApi, userMcpKey } from '../../api/mcp.ts';
+import { chatMcpRoot, createMcpApi, userMcpKey } from '../../api/mcp.ts';
+import { usePlaceApi } from '../../places/PlaceScope.tsx';
 
 export function useUserMcp() {
+  const mcpApi = usePlaceApi(createMcpApi);
   return useQuery({ queryKey: userMcpKey, queryFn: mcpApi.list });
 }
 

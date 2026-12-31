@@ -13,6 +13,8 @@ import { refreshChatRuns } from './runs-patch.ts';
 import { invalidateLive, liveOrder } from './invalidate-live.ts';
 import { patchRunStep } from './step-patch.ts';
 import { useStableCallback } from '../../ui/use-stable-callback.ts';
+import { connectionOf } from '../../places/place-queries.ts';
+import type { PlaceStream } from '../../places/place.ts';
 
 const LIVE_STALE_MS = 5 * 60_000;
 const FALLBACK_POLL_MS = 60_000;
@@ -47,7 +49,7 @@ export function useAppEvents(stepDetailCovered: StepDetailCovered = NOT_COVERED)
   const covered = useStableCallback(stepDetailCovered);
 
   useEffect(() => {
-    let source: EventSource | null = null;
+    let source: PlaceStream | null = null;
     let stopped = false;
     let attempts = 0;
     let pending: AppEvent[] = [];
@@ -92,7 +94,7 @@ export function useAppEvents(stepDetailCovered: StepDetailCovered = NOT_COVERED)
     };
 
     const connect = () => {
-      const next = new EventSource('/api/events');
+      const next = connectionOf(queryClient).openStream('/events');
       source = next;
       next.onopen = () => {
         attempts = 0;

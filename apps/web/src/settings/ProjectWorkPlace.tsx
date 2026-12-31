@@ -6,7 +6,8 @@ import {
   type Project,
   type WorkPlace,
 } from '@spark-outpost/contracts';
-import { projectKeys, projectsApi } from '../api/projects.ts';
+import { projectKeys, createProjectsApi } from '../api/projects.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { ChoicePicker, type PickerChoice } from '../ui/ChoicePicker.tsx';
 import { SettingRow } from './SettingRow.tsx';
 
@@ -22,6 +23,7 @@ const PLACE_CHOICES: PickerChoice[] = [
 ];
 
 function useWorkPlace(project: Project) {
+  const projectsApi = usePlaceApi(createProjectsApi);
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: (workPlace: WorkPlace) => projectsApi.updateSettings(project.id, { workPlace }),

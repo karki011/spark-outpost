@@ -7,7 +7,7 @@ import {
   type AsideRequest,
   type ConversationDetail,
 } from '@spark-outpost/contracts';
-import { request } from '../../api/client.ts';
+import { usePlaceConnection } from '../../places/PlaceScope.tsx';
 import { MAC, shortcutParts } from '../../ui/shortcuts.ts';
 import { ChatPlusIcon, XIcon } from '../../ui/icons.tsx';
 import { usePaneFocused } from '../split/chat-pane.ts';
@@ -91,6 +91,7 @@ function Aside({
       .slice(-8)
       .map(({ role, content }) => ({ role, content: redactText(content).slice(-4000) })),
   );
+  const connection = usePlaceConnection();
   const focused = usePaneFocused();
   const [history, setHistory] = useState<AsideRequest['history']>([]);
   const [question, setQuestion] = useState('');
@@ -132,7 +133,7 @@ function Aside({
     setError('');
     setPending(true);
     try {
-      const { text } = await request(asideAnswerSchema, '/composer/aside', {
+      const { text } = await connection.request(asideAnswerSchema, '/composer/aside', {
         method: 'POST',
         signal: controller.signal,
         body: JSON.stringify({

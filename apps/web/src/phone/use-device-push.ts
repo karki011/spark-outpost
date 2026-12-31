@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PushState } from '@spark-outpost/contracts';
-import { phoneApi, phoneKeys } from './phone-api.ts';
+import { createPhoneApi, phoneKeys } from './phone-api.ts';
+import { LOCAL_CONNECTION } from '../places/place-connection.ts';
+import { apiFor } from '../places/place-queries.ts';
 import { NOTIFY_FAILED, NOTIFY_NOT_ALLOWED } from './phone-copy.ts';
 import {
   localPush,
@@ -9,6 +11,8 @@ import {
   subscribedWith,
   type LocalPush,
 } from './push-browser.ts';
+
+const phoneApi = apiFor(LOCAL_CONNECTION, createPhoneApi);
 
 interface Change {
   state: PushState;

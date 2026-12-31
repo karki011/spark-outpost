@@ -1,7 +1,7 @@
 import './review-bots.css';
 import { useId, useState, type FormEvent } from 'react';
 import { PR_FOLLOW_UP_BOTS_MAX, githubLoginSchema } from '@spark-outpost/contracts';
-import { useRemoteClient } from '../phone/use-remote-client.ts';
+import { usePaneRemote } from '../phone/use-pane-remote.ts';
 import { SettingRow } from './SettingRow.tsx';
 import { useProfileSetting } from './use-profile-setting.ts';
 import { hostWords } from '../desktop/host-words.ts';
@@ -37,7 +37,7 @@ interface ReviewBotsSettingProps {
 export function ReviewBotsSetting({ bots, disabled }: ReviewBotsSettingProps) {
   const inputId = useId();
   const hintId = useId();
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const setting = useProfileSetting<string[]>([...bots], (value) => ({ prFollowUpBots: value }));
   const [draft, setDraft] = useState('');
   const [problem, setProblem] = useState<string | null>(null);

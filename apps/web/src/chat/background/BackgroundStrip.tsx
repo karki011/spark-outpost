@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { BackgroundTask, BackgroundTaskState } from '@spark-outpost/contracts';
-import { api } from '../../api/client.ts';
+import { useApi } from '../../api/client.ts';
 import { ChevronIcon, StrokeIcon } from '../../ui/icons.tsx';
-import { useRemoteClient } from '../../phone/use-remote-client.ts';
+import { usePaneRemote } from '../../phone/use-pane-remote.ts';
 import { usePaneId } from '../split/chat-pane.ts';
 import { BackgroundTaskRow } from './BackgroundTaskRow.tsx';
 import { announcement, tallyLine } from './task-view.ts';
@@ -25,6 +25,7 @@ function useAnnouncement(tasks: readonly BackgroundTask[]): string {
 }
 
 function StopAll({ runId }: { runId: string }) {
+  const api = useApi();
   const stop = useMutation({ mutationFn: () => api.cancelRun(runId) });
   return (
     <>
@@ -75,7 +76,7 @@ function StripBody({
   compact: boolean;
 }) {
   const folded = compact && tasks.every((task) => task.state === 'running');
-  const { remote } = useRemoteClient();
+  const { remote } = usePaneRemote();
   const [open, setOpen] = useState(false);
   const rowsId = usePaneId(`bgt-rows-${runId}`);
   return (

@@ -3,8 +3,9 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { AttentionItem, AttentionList, ConversationSummary } from '@spark-outpost/contracts';
 import { queryKeys } from '../api/client.ts';
 import { invalidateLiveSoon } from '../app/live/invalidate-live.ts';
-import { attentionApi, attentionKey } from '../attention/attention-api.ts';
+import { attentionKey, createAttentionApi } from '../attention/attention-api.ts';
 import { markedItem, useAttentionItems } from '../attention/use-attention.ts';
+import { usePlaceApi } from '../places/PlaceScope.tsx';
 import { teammateKeys } from '../teammates/teammates-api.ts';
 import { usePageHidden } from '../ui/use-page-hidden.ts';
 import { unseenSince } from './chat-blob.ts';
@@ -46,6 +47,7 @@ function confirmSeen(client: QueryClient): void {
 
 export function useMarkSeen(onScreenId: string | null, chats: readonly ConversationSummary[]) {
   const client = useQueryClient();
+  const attentionApi = usePlaceApi(createAttentionApi);
   const hidden = usePageHidden();
   const { items } = useAttentionItems();
   const marked = useRef<string | null>(null);
@@ -64,5 +66,5 @@ export function useMarkSeen(onScreenId: string | null, chats: readonly Conversat
       .catch(() => {
         marked.current = null;
       });
-  }, [key, since, onScreenId, client]);
+  }, [key, since, onScreenId, client, attentionApi]);
 }
